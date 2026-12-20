@@ -14,6 +14,7 @@ mod credentials;
 mod device_camera;
 mod device_motion;
 mod lan_room;
+mod location_native;
 #[cfg(any(
     test,
     all(any(target_os = "android", target_os = "ios"), target_arch = "aarch64")
@@ -24,6 +25,7 @@ mod oauth_safari;
 mod runtime_host;
 mod schedule_native;
 mod webrtc;
+mod wellness;
 use app_update::AppUpdateHost;
 use audio::VoiceAudio;
 use ble::LooiBle;
@@ -31,7 +33,9 @@ use calendar_native::CalendarHost;
 use compat::NodeCompat;
 use credentials::CredentialVault;
 use login_browser::MiotLoginBrowser;
+use location_native::LocationHost;
 use schedule_native::ScheduleHost;
+use wellness::WellnessHost;
 
 /// Returns a monotonic clock timestamp in milliseconds shared across camera and IMU pipelines.
 pub(crate) fn host_monotonic_ms() -> f64 {
@@ -72,6 +76,8 @@ fn native(registry: &mut Registry) {
         .class::<lan_room::LanRoomHost>()
         .class::<ScheduleHost>()
         .class::<CalendarHost>()
+        .class::<LocationHost>()
+        .class::<WellnessHost>()
         .class::<AppUpdateHost>()
         .class::<runtime_host::LooiRuntimeHost>();
 }

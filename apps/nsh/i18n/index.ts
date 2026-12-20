@@ -63,8 +63,8 @@ const pluginBundles = new Map<string, PluginBundleMaps>();
 const engine = i18next.createInstance();
 void engine.init({
   initAsync: false,
-  lng: "zh-CN",
-  fallbackLng: "zh-CN",
+  lng: "en-US",
+  fallbackLng: "en-US",
   resources: {
     "zh-CN": { translation: zhResources },
     "en-US": { translation: enResources },

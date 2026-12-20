@@ -5,7 +5,7 @@ const maxBytes = 150 * 1024;
 const maxLines = 200;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?\r?\n)?---(?:\r?\n|$)/;
 const INDEX_DATE_PREFIX_RE = /^(?:-\s+)?\d{4}-\d{2}-\d{2}(?:\s+|$)/;
-const INDEX_GUIDE_PREFIX = "每行一条事实或索引，最新在前。";
+const INDEX_GUIDE_PREFIX = "One fact or index per line, newest first.";
 
 export function formatLocalDate(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -23,7 +23,7 @@ export function memoryIndexHeader(directory: string, updated: string): string {
     "---",
     `updated: ${updated}`,
     "---",
-    `${INDEX_GUIDE_PREFIX}详细笔记保存在 ${directory}/<分类>/<主题>.md（通过 memory 工具传入相对路径）。`,
+    `${INDEX_GUIDE_PREFIX}Detailed notes live in ${directory}/<category>/<topic>.md (pass relative paths via the memory tool).`,
   ].join("\n");
 }
 
@@ -277,19 +277,19 @@ export function formatTopicDocument(
 
 export function memoryPath(root: string, relative: string) {
   if (relative !== relative.trim()) {
-    throw Object.assign(new Error(`记忆路径不能包含首尾空白：${relative}`), { code: "EINVAL" });
+    throw Object.assign(new Error(`Memory path must not contain surrounding whitespace: ${relative}`), { code: "EINVAL" });
   }
   const normalized = isMemoryIndexPath(relative) ? "memory.md" : relative;
   const parts = normalized === "." ? [] : normalized.split("/");
   if (parts.some(part => !part || part === ".." || part === "." || part.includes("\\"))) {
-    throw Object.assign(new Error(`需要记忆目录下的相对路径：${relative}`), { code: "EINVAL" });
+    throw Object.assign(new Error(`A path relative to the memory directory is required: ${relative}`), { code: "EINVAL" });
   }
   let current = root;
   for (const part of ["", ...parts]) {
     current = path.join(current, part);
     try {
       if (fs.lstatSync(current).isSymbolicLink()) {
-        throw Object.assign(new Error(`记忆路径包含符号链接：${current}`), { code: "ELOOP" });
+        throw Object.assign(new Error(`Memory path contains a symlink: ${current}`), { code: "ELOOP" });
       }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
@@ -348,13 +348,13 @@ export function personalMemoryContext(
   }
 
   return [
-    `个人长期记忆目录为 ${directory}，主索引为 ${index}。通过 memory 工具操作，path 使用相对于记忆目录的路径。`,
-    "用户要求记住的事情、稳定偏好，以及会影响以后行动的纠正或决定，适合保存。跳过临时进度和可从当前资料直接查到的信息。",
-    "时间头与行首日期由 memory 工具自动写入和维护，调用时不要手写 YAML frontmatter 或重复手写日期前缀。",
-    "简短事实可直接用 insert(insert_line: 0) 写入 memory.md 最前；需要详述背景、适用场景与原因的主题，先在分类子目录 <分类>/<主题>.md 创建单主题笔记，保存成功后再在 memory.md 顶部插入一条相对链接索引：[主题](分类/文件.md) — 何时需要查阅。",
-    "本轮最多载入 memory.md 的前 200 行或 150 KiB。维护时先用 view 读取磁盘原文，合并重复条目；用户要求遗忘时清除对应内容与索引行。",
-    "用户问起以前的事或索引有相关条目时，将相对链接交给 memory 的 view 命令读取正文。当前对话中用户给出的纠正优先。",
-    "当前记忆索引（memory.md 原文）：",
-    content || "（空）",
+    `Personal long-term memory directory is ${directory}, main index is ${index}. Operate via the memory tool; path is relative to the memory directory.`,
+    "Save things the user asks to remember, stable preferences, and corrections or decisions affecting future actions. Skip transient progress and anything directly re-derivable from current material.",
+    "Timestamp headers and leading dates are written and maintained by the memory tool; never hand-write YAML frontmatter or duplicate date prefixes.",
+    "Short facts go straight to the top of memory.md via insert(insert_line: 0); topics needing background, applicability and rationale get a single-topic note at <category>/<topic>.md first, then a one-line relative link index entry at the top of memory.md: [topic](category/file.md) - when to consult it.",
+    "At most the first 200 lines or 150 KiB of memory.md loads per turn. When maintaining, read the on-disk original via view and merge duplicates; clear content and its index line when the user asks to forget.",
+    "When the user asks about the past or the index has a relevant entry, pass the relative link to memory view to read the body. Corrections from the current conversation win.",
+    "Current memory index (memory.md verbatim):",
+    content || "(empty)",
   ].join("\n");
 }

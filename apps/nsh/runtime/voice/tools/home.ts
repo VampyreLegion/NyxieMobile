@@ -139,7 +139,7 @@ export class VoiceHomeReferences {
   resolve(ref: string): HomeReference {
     const target = this.refs.get(ref);
     if (target) return target;
-    throw Object.assign(new Error(`当前语音对话中没有设备引用 ${ref}`), {
+    throw Object.assign(new Error(`No such device reference ${ref} in this voice conversation`), {
       code: "home_reference_unknown",
       stage: "home.target_resolution",
     });
@@ -339,7 +339,7 @@ const LIST_HOME_TOOL_SCHEMA = {
   type: "function" as const,
   name: "list_home_devices",
   description:
-    "查询智能家居设备与全部能力（开关、亮度/色温、空调模式/温度、风速、扫地机动作、传感器指标、风险等级及当前状态）。query 传设备名/房间/类型（查全部时省略 query），offset 按每页 30 条翻页。返回 ref（如 d1）与 controls（含 controlId、tier、min/max/step/unit、options）供 control_home_device 使用；按 simulation 区分真实与离线演示。",
+    "Query smart-home devices and all capabilities (switches, brightness/color temperature, AC mode/temperature, fan speed, vacuum actions, sensor metrics, risk levels and current state). Pass a device/room/type keyword as query (omit for all); paginate 30 per page via offset. Returns refs (e.g. d1) and controls (controlId, tier, min/max/step/unit, options) for control_home_device; simulation distinguishes real from offline demo.",
   parameters: voiceParameters(listHomeParameters),
 };
 
@@ -347,7 +347,7 @@ const CONTROL_HOME_TOOL_SCHEMA = {
   type: "function" as const,
   name: "control_home_device",
   description:
-    "控制智能家居设备或按房间批量控制（不用于 LOOI 机器人底座补光灯）。(1) 开关/调亮度色温：传 target={name, room?} 或 target={ref} 与 service；(2) 全能力控制：传 target 与 controlId、value（如空调温度、模式、风速、扫地动作；遇 guard_cloud 高风险需用户确认后再传 confirm_high_risk=true）；(3) 房间批量控制：传 room（或 target={room}）与可选 category（light/switch/all）、value（true/false）。未使用的可选字段请省略，勿传 None 或空串。仅 verified/applied/noop 表示已确认，失败时保留真实 stage/code/reason。",
+    "Control smart-home devices, or a whole room at once (NOT the LOOI dock fill light). (1) switch/brightness/color temperature: pass target={name, room?} or target={ref} with service; (2) full-capability control: pass target with controlId and value (e.g. AC temperature, mode, fan level, vacuum action; for guard_cloud high-risk actions get the user confirmation first, then pass confirm_high_risk=true); (3) room-wide: pass room (or target={room}) with optional category (light/switch/all) and value (true/false). Omit unused optional fields; never pass None or empty strings. Only verified/applied/noop count as confirmed; on failure keep the real stage/code/reason.",
   parameters: voiceParameters(controlVoiceHomeParameters),
 };
 
@@ -418,7 +418,7 @@ export function createVoiceHomeTools(
 
         if (batchRoom) {
           if (!home.controlRoomBatch) {
-            throw Object.assign(new Error("当前家居运行时不支持房间批量控制"), {
+            throw Object.assign(new Error("The current home runtime does not support room-wide control"), {
               code: "home_room_batch_unsupported",
               stage: "home.command_conversion",
             });
@@ -465,7 +465,7 @@ export function createVoiceHomeTools(
         // 2. Full-capability primitive mode
         if (controlId !== undefined) {
           if (!home.controlPrimitive) {
-            throw Object.assign(new Error("当前家居运行时不支持全能力控制"), {
+            throw Object.assign(new Error("The current home runtime does not support full-capability control"), {
               code: "home_primitive_control_unsupported",
               stage: "home.command_conversion",
             });

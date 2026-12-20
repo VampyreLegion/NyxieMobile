@@ -134,7 +134,7 @@ static NSDictionary *LooiCalendarEventDict(EKEvent *ev) {
     NSMutableDictionary *dict = [NSMutableDictionary new];
     dict[@"id"] = ev.eventIdentifier ?: @"";
     dict[@"calendarId"] = ev.calendar.calendarIdentifier ?: @"";
-    dict[@"title"] = ev.title ?: @"(无标题)";
+    dict[@"title"] = ev.title ?: @"(No title)";
     if (ev.notes.length > 0) dict[@"description"] = ev.notes;
     if (ev.location.length > 0) dict[@"location"] = ev.location;
     dict[@"startMs"] = @((int64_t)llround(ev.startDate.timeIntervalSince1970 * 1000.0));

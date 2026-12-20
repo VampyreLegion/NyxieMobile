@@ -1,9 +1,9 @@
 {
-  "name": "Super LOOI",
+  "name": "Nyxie",
   "id": "com.superlooi.app",
   "icon": "../../assets/brand/super-looi-app-icon.png",
-  "version": "0.2.14",
-  "build": 1,
+  "version": "1.0.0",
+  "build": 2,
   "rust": ".",
   "capabilities": {
     "statusBar": true,
@@ -64,7 +64,10 @@
   },
   "theme": "theme.json",
   "appearance": "system",
-  "locales": ["zh-CN"],
+  "locales": [
+    "en-US",
+    "zh-CN"
+  ],
   "statusBar": {
     "hidden": true
   },
@@ -79,12 +82,12 @@
   },
   "ios": {
     "infoPlist": {
-      "NSMicrophoneUsageDescription": "授权 LOOI 使用麦克风进行实时语音对话与语音唤醒。",
-      "NSLocalNetworkUsageDescription": "连接同一网络中的米家摄像头，用于实时预览和按需查看画面。",
-      "NSCameraUsageDescription": "授权 LOOI 调用手机前／后置摄像头，为已启用的视觉与桌面交互插件提供本地实时感知。",
-      "NSBluetoothAlwaysUsageDescription": "授权 LOOI 通过蓝牙扫描并连接 LOOI 机器人底座，用于移动、云台俯仰与补光灯控制。",
-      "NSCalendarsUsageDescription": "授权 LOOI 访问系统日历，用于聚合查询、会前语音提醒与管理日程安排。",
-      "NSCalendarsFullAccessUsageDescription": "授权 LOOI 访问系统日历，用于聚合查询、会前语音提醒与管理日程安排。",
+      "NSMicrophoneUsageDescription": "Nyxie uses the microphone for live voice conversations and wake-word detection.",
+      "NSLocalNetworkUsageDescription": "Connects to Xiaomi cameras on the same network for live preview and on-demand views.",
+      "NSCameraUsageDescription": "Nyxie uses the front/back camera to provide local on-device vision and desk interaction.",
+      "NSBluetoothAlwaysUsageDescription": "Nyxie scans and connects to the LOOI robot dock over Bluetooth for movement, head tilt and fill-light control.",
+      "NSCalendarsUsageDescription": "Nyxie accesses your calendars to look up events, give spoken meeting reminders and manage your schedule.",
+      "NSCalendarsFullAccessUsageDescription": "Nyxie accesses your calendars to look up events, give spoken meeting reminders and manage your schedule.",
       "UISupportedInterfaceOrientations": [
         "UIInterfaceOrientationLandscapeLeft",
         "UIInterfaceOrientationLandscapeRight"
@@ -93,7 +96,8 @@
         "UIInterfaceOrientationLandscapeLeft",
         "UIInterfaceOrientationLandscapeRight"
       ],
-      "UIRequiresFullScreen": true
+      "UIRequiresFullScreen": true,
+      "NSLocationWhenInUseUsageDescription": "Nyxie uses your location to tailor reminders and workouts to where you are (home, office, out and about)."
     }
   },
   "android": {
@@ -103,5 +107,8 @@
     "libraries": [
       ".nsh/android/super-looi-native.aar"
     ]
-  }
+  },
+  "schemes": [
+    "nyxie"
+  ]
 }

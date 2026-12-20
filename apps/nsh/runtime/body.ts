@@ -173,22 +173,22 @@ function normalizeBodyErrorMessage(raw: string): string {
   ) {
     return "@looi:body_not_connected";
   }
-  if (trimmed === "蓝牙特征值写入失败") return "@looi:body_write_failed";
-  if (trimmed === "蓝牙特征值读取失败") return "@looi:body_read_failed";
-  if (trimmed === "无法启动蓝牙扫描，请检查蓝牙与权限") {
+  if (trimmed === "Bluetooth characteristic write failed") return "@looi:body_write_failed";
+  if (trimmed === "Bluetooth characteristic read failed") return "@looi:body_read_failed";
+  if (trimmed === "Cannot start Bluetooth scan; check Bluetooth and permissions") {
     return "@looi:body_scan_failed";
   }
-  if (trimmed.startsWith("蓝牙扫描失败")) {
+  if (trimmed.startsWith("Bluetooth scan failed")) {
     return trimmed;
   }
   if (
-    trimmed === "无法连接到指定 LOOI 底座" ||
-    trimmed === "无法连接到 LOOI 底座" ||
-    trimmed === "蓝牙服务发现失败"
+    trimmed === "Cannot connect to the selected LOOI dock" ||
+    trimmed === "Cannot connect to the LOOI dock" ||
+    trimmed === "Bluetooth service discovery failed"
   ) {
     return "@looi:body_connect_failed";
   }
-  if (trimmed === "底座通知订阅失败") return "@looi:body_subscribe_timeout";
+  if (trimmed === "Dock notification subscription failed") return "@looi:body_subscribe_timeout";
   return trimmed;
 }
 
@@ -291,7 +291,7 @@ export class NshNativeBleAdapter implements NativeBleAdapter {
     const mapDevices = (): LooiDeviceCandidate[] =>
       this.port.scannedDevices().map((d) => ({
         id: d.id,
-        name: d.name || "LOOI 桌面底座",
+        name: d.name || "LOOI Desk Dock",
         rssi: typeof d.rssi === "number" ? d.rssi : null,
       }));
     try {
@@ -361,7 +361,7 @@ export class NshNativeBleAdapter implements NativeBleAdapter {
         if (hit) {
           return {
             id: hit.id,
-            name: hit.name || "LOOI 桌面底座",
+            name: hit.name || "LOOI Desk Dock",
             rssi: typeof hit.rssi === "number" ? hit.rssi : null,
           };
         }
@@ -621,8 +621,8 @@ export class NshNativeBleAdapter implements NativeBleAdapter {
 }
 
 const DEFAULT_SIM_CANDIDATES: LooiDeviceCandidate[] = [
-  { id: "sim-looi-dock-01", name: "LOOI 桌面底座", rssi: -42 },
-  { id: "sim-looi-bedroom-02", name: "卧室的 LOOI", rssi: -65 },
+  { id: "sim-looi-dock-01", name: "LOOI Desk Dock", rssi: -42 },
+  { id: "sim-looi-bedroom-02", name: "The LOOI in the bedroom", rssi: -65 },
 ];
 
 export interface BodyRuntimeOptions {
@@ -645,7 +645,7 @@ export class BodyRuntime {
   private config: BodyConfiguration = {
     mode: "real_ble",
     savedDeviceId: "",
-    savedDeviceName: "LOOI 桌面底座",
+    savedDeviceName: "LOOI Desk Dock",
     autoConnect: true,
   };
   private nativePort: NativeBlePort | null = null;
@@ -679,7 +679,7 @@ export class BodyRuntime {
   private activeConnect: Promise<void> | null = null;
   private activeDisconnect: Promise<void> | null = null;
   private connectedDeviceId: string | null = null;
-  private connectedDeviceName = "LOOI 桌面底座";
+  private connectedDeviceName = "LOOI Desk Dock";
   private lastError: string | null = null;
   private heldDrive: BodyActionLease | null = null;
   private heldDriveRenewTimer: ReturnType<typeof setInterval> | null = null;
@@ -944,7 +944,7 @@ export class BodyRuntime {
   private async runSilentReconnect(): Promise<void> {
     if (!this.canRunAutoWatch()) return;
     const savedId = this.config.savedDeviceId;
-    const savedName = this.config.savedDeviceName || "LOOI 桌面底座";
+    const savedName = this.config.savedDeviceName || "LOOI Desk Dock";
     const attempt = this.autoReconnectAttempt++;
     const request = ++this.connectionRequest;
     const pendingDisconnect = this.activeDisconnect;
@@ -1319,7 +1319,7 @@ export class BodyRuntime {
       headPose: snap.headPose,
       headDegrees: snap.headDegrees,
       deviceId: connected ? this.connectedDeviceId : (this.config.savedDeviceId || null),
-      deviceName: this.connectedDeviceName || this.config.savedDeviceName || "LOOI 桌面底座",
+      deviceName: this.connectedDeviceName || this.config.savedDeviceName || "LOOI Desk Dock",
       autoConnect: this.config.autoConnect,
       scanning: this.scanning,
       scanCompleted: this.scanCompleted,
@@ -1483,7 +1483,7 @@ export class BodyRuntime {
       target?.deviceName?.trim() ||
       candidate?.name ||
       this.config.savedDeviceName ||
-      "LOOI 桌面底座";
+      "LOOI Desk Dock";
 
     const request = ++this.connectionRequest;
     const previous = this.activeConnect;
@@ -1523,7 +1523,7 @@ export class BodyRuntime {
           this.connectedDeviceId =
             nativeStatus?.deviceId || resolvedId || "looi-dock";
           this.connectedDeviceName =
-            nativeStatus?.deviceName || resolvedName || "LOOI 桌面底座";
+            nativeStatus?.deviceName || resolvedName || "LOOI Desk Dock";
           this.config.savedDeviceId = this.connectedDeviceId;
           this.config.savedDeviceName = this.connectedDeviceName;
           this.saveVault();
@@ -1606,8 +1606,8 @@ export class BodyRuntime {
     this.clearAutoReconnectTimer();
     const disconnecting = this.disconnectInternal(false);
     this.config.savedDeviceId = "";
-    this.config.savedDeviceName = "LOOI 桌面底座";
-    this.connectedDeviceName = "LOOI 桌面底座";
+    this.config.savedDeviceName = "LOOI Desk Dock";
+    this.connectedDeviceName = "LOOI Desk Dock";
     this.saveVault();
     return disconnecting;
   }

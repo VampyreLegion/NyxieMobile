@@ -240,6 +240,14 @@ export interface VoiceRuntimeOptions {
   ambientContext?: () => string;
   /** Connects voice expression requests to the host face priority arbitrator. */
   setExpression?: import("./tools/expression.js").VoiceExpressionHandler;
+  /** Nyxie embodied/cognitive mode switch (see set_nyxie_mode tool). */
+  setNyxieMode?(mode: string, seconds?: number): Promise<string>;
+  /** Nyxie games engine host (see play_nyxie_game tool). */
+  playNyxieGame?(game: string, action?: string, topic?: string): Promise<string>;
+  /** On-device exercise coach (see start_workout tool). */
+  startWorkout?(action: string, routine?: string): Promise<string>;
+  /** iPhone senses: GPS, pedometer, haptics (see nyxie_senses tool). */
+  nyxieSenses?(sense: string, opts?: { days?: number; pattern?: string }): Promise<string>;
   /** Resolves natural-language expression moods via JEV decision model or small/main LLM. */
   expressionResolver?: import("./tools/expression.js").VoiceExpressionResolver;
   /** Fired whenever user speech onset is detected; `interruptedSpeaking` marks active barge-in. */

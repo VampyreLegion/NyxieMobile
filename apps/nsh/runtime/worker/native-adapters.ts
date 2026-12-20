@@ -528,3 +528,23 @@ export function createWorkerAppUpdateHost() {
     },
   };
 }
+
+export function createWorkerLocationHost() {
+  return {
+    permissionStatus: () => callSync<string>("location", "permissionStatus"),
+    requestPermission: () => callAsync<string>("location", "requestPermission"),
+    currentLocation: () => callAsync<string>("location", "currentLocation"),
+    startUpdates: () => callSync<void>("location", "startUpdates"),
+    stopUpdates: () => callSync<void>("location", "stopUpdates"),
+    lastLocation: () => callSync<string>("location", "lastLocation"),
+  };
+}
+
+export function createWorkerWellnessHost() {
+  return {
+    available: () => callSync<number>("wellness", "available"),
+    pedometerSince: (startMs: number) => callAsync<string>("wellness", "pedometerSince", { startMs }),
+    pedometerDays: (days: number) => callAsync<string>("wellness", "pedometerDays", { days }),
+    vibrate: (pattern: string) => callSync<void>("wellness", "vibrate", { pattern }),
+  };
+}

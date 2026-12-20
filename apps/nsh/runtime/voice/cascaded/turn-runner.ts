@@ -107,6 +107,10 @@ export function buildCascadedToolDefinitions(
       setExpression: options.setExpression,
       expressionResolver: options.expressionResolver,
       controlBody: options.controlBody,
+      setNyxieMode: options.setNyxieMode,
+      playNyxieGame: options.playNyxieGame,
+      startWorkout: options.startWorkout,
+      nyxieSenses: options.nyxieSenses,
       pluginTools,
       evaluateToolCall: options.evaluateVoiceToolCall,
       redactSecrets: options.redactSecrets,
@@ -639,7 +643,7 @@ export async function executeLlmBackedTurn(
       const promptText =
         input.kind === "user"
           ? input.text
-          : `[Proactive Notification] 请用简短自然的口语向用户播报以下通知内容：${input.notice.spokenText}`;
+          : `[Proactive Notification] Please read the following notification to the user in short natural spoken language: ${input.notice.spokenText}`;
 
       llmResult = await runCascadedLlmTurn(
         buildLlmTurnBaseOptions(host, {

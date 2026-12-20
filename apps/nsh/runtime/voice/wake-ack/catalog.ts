@@ -24,7 +24,7 @@ const FADE_OUT_SAMPLES = 480; // 20 ms anti-click ramp
 const MIN_DURATION_MS = 110;
 const MAX_DURATION_MS = 1_400;
 
-const ZH_PHRASES = ["我在", "嗯？", "在呢"] as const;
+const ZH_PHRASES = ["I'm here", "Yes?", "I'm here"] as const;
 const EN_PHRASES = ["I'm here.", "Yeah?", "Listening."] as const;
 
 export function wakeAckPhrases(language: ConversationLanguage): readonly string[] {

@@ -27,7 +27,7 @@ type PiAssistantMessage = Awaited<ReturnType<ModelsRegistry["completeSimple"]>>;
 
 const MAX_TOOL_ROUNDS = 6;
 const CASCADED_SPOKEN_ADDENDUM =
-  "当前处于低延迟语音对话模式：请直接输出自然、简短、适合口语朗读的纯文本回复；禁止使用 Markdown 标题、项目符号列表、代码块、链接语法或括号动作提示。";
+  "You are in low-latency voice mode: output natural, short, spoken-friendly plain text only; no Markdown headings, bullet lists, code blocks, link syntax or parenthetical stage directions.";
 
 export interface RunCascadedLlmTurnOptions {
   readonly userText: string;

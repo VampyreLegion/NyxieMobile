@@ -11,7 +11,7 @@ mod mobile {
     const ENCODER: &str = "encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx";
     const DECODER: &str = "decoder-epoch-13-avg-2-chunk-16-left-64.onnx";
     const JOINER: &str = "joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx";
-    const KEYWORDS: &str = "HH EY1 L UW1 IY0 @Hey_LOOI :1.5 #0.25\nh ēi l ù y ī @嘿露伊 :1.5 #0.25\nn ǐ h ǎo l ù y ī @你好露伊 :1.5 #0.25\n";
+    const KEYWORDS: &str = "HH EY1 N IH1 K S IY0 @Hey_Nyxie :1.5 #0.25\n";
 
     #[repr(C)]
     struct Transducer {

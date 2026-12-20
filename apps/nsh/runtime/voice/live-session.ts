@@ -165,7 +165,7 @@ class SessionRuntime implements VoiceSession {
     }
     const homeChoices = options.home?.references.lastPresented();
     this.previousHomeChoices = homeChoices?.length
-      ? `重连前最后一组家居候选数据，按当时的返回顺序排列。用户继续选择时可参考这些引用，后续工具返回的候选优先。\n${JSON.stringify(homeChoices)}`
+      ? `Last set of home-device candidates before reconnect, in the order returned. Use these refs if the user continues choosing; later tool results take precedence.\n${JSON.stringify(homeChoices)}`
       : "";
     this.purpose = options.purpose ?? "conversation";
     this.muted = Boolean(options.initialMuted);
@@ -174,7 +174,7 @@ class SessionRuntime implements VoiceSession {
     this.contextNote = (options.initialContextNote ?? "").trim();
     this.pluginContextNote = (options.initialPluginContext ?? "").trim();
     this.historyBlock = options.history?.length
-      ? `[Previous Voice Conversation]\n以下是重连前可见的语音对话，按发生顺序排列。回答历史追问时同时参考这些对话与任务回执，保留日期、时间和数字原文。\n${JSON.stringify(options.history)}`
+      ? `[Previous Voice Conversation]\nVoice conversation visible before reconnect, in order. When answering questions about history, use these turns together with task receipts, preserving dates, times and numbers verbatim.\n${JSON.stringify(options.history)}`
       : "";
     this.transport = new NativeRealtimeTransport({
       protocol: options.protocol,
@@ -611,7 +611,7 @@ class SessionRuntime implements VoiceSession {
       this.options.previewText?.trim() ||
       (this.conversationLanguage === "en-US"
         ? "Hi, I am LOOI. Let's start chatting."
-        : "你好，我是 LOOI。我们可以开始聊天了。")
+        : "Hi, I am LOOI. Let's start chatting.")
     );
   }
 

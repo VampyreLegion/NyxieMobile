@@ -9,7 +9,6 @@ import type {
   createAppStore,
 } from "../store";
 import { ActionButton, DeckSection, SelectField, SwitchRow, UiIcon } from "./Controls";
-import { AppUpdateCard } from "./AppUpdateCard";
 import { ModelSegmentedTabs } from "./ModelPrimitives";
 
 /** Minimalist two-column preferences deck with zero sandwich descriptions or redundant state restatements. */
@@ -41,7 +40,6 @@ export function SettingsSpaceView(props: {
     title: string;
   }> => [
     { value: "system", title: t("systemDefault") },
-    { value: "zh-CN", title: "简体中文" },
     { value: "en-US", title: "English" },
   ];
 
@@ -278,7 +276,12 @@ export function SettingsSpaceView(props: {
         <Scroll class="flex-1 min-h-0" contentClass="gap-3 pb-3">
           {renderDisplayCard()}
           {renderSystemPermissionsCard()}
-          <AppUpdateCard store={props.store} />
+          <View class="rounded-2xl border border-border bg-card p-4">
+            <Text class="text-foreground text-sm font-bold">Nyxie</Text>
+            <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
+              v1.0.0 · build 2 · Nyx Studios local build — automatic updates are disabled
+            </Text>
+          </View>
         </Scroll>
       </View>
       <View class="flex-1 min-w-0 min-h-0">

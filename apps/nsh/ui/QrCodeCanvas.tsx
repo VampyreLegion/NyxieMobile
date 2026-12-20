@@ -61,7 +61,7 @@ function QrMatrixCanvas(props: {
           else={
             <Text class="text-stage-bg text-xs text-center px-1.5">
               {props.emptyLabel?.() ||
-                (props.locale() === "en-US" ? "Waiting for LAN URL" : "等待局域网地址")}
+                (props.locale() === "en-US" ? "Waiting for LAN URL" : "Waiting for LAN URL")}
             </Text>
           }
         >
@@ -148,14 +148,14 @@ export function QrCodeCanvas(props: {
       Math.min(256, Math.min(maxDialogWidth() - 200, maxDialogHeight() - 36)),
     );
   const titleText = () =>
-    props.label ?? (isEn() ? "LAN Companion QR" : "局域网扫码副屏");
+    props.label ?? (isEn() ? "LAN Companion QR" : "LAN Companion QR");
   const descriptionText = () =>
     props.description ??
     (isEn()
       ? "Scan with your phone camera or browser to join. Tap QR code or backdrop to close."
-      : "使用手机相机或浏览器扫码加入房间，点击二维码或空白处可收起。");
+      : "Scan with your phone camera or browser to join. Tap QR code or backdrop to close.");
   const emptyText = () =>
-    props.emptyLabel ?? (isEn() ? "Waiting for LAN URL" : "等待局域网地址");
+    props.emptyLabel ?? (isEn() ? "Waiting for LAN URL" : "Waiting for LAN URL");
 
   const cardStyle = () => ({
     width: boxSize(),
@@ -181,7 +181,7 @@ export function QrCodeCanvas(props: {
     if (err) {
       return isEn()
         ? `${prefix}: unavailable (${err})`
-        : `${prefix}：无法生成（${err}）`;
+        : `${prefix}： cannot generate (${err}）`;
     }
     const url = props.value.trim();
     if (!url) {
@@ -192,7 +192,7 @@ export function QrCodeCanvas(props: {
     }
     return isEn()
       ? `${prefix}: ${url} (Tap to enlarge QR code)`
-      : `${prefix}：${url}（点击放大二维码）`;
+      : `${prefix}：${url}（ tap to enlarge the QR code）`;
   };
 
   let lastNotifiedQrError: string | null = null;
@@ -326,7 +326,7 @@ export function QrCodeCanvas(props: {
             <Button
               testID={`${cardTestId()}-zoom-qr`}
               accessibilityLabel={
-                isEn() ? "Collapse enlarged QR code" : "收起放大二维码"
+                isEn() ? "Collapse enlarged QR code" : "Collapse enlarged QR code"
               }
               onPress={() => expanded.set(false)}
               class={
@@ -430,10 +430,10 @@ export function QrCodeCanvas(props: {
                         copied()
                           ? isEn()
                             ? "URL Copied"
-                            : "已复制链接"
+                            : "URL Copied"
                           : isEn()
                             ? "Copy URL"
-                            : "复制链接"
+                            : "Copy URL"
                       }
                       onPress={copyZoomUrl}
                     />
@@ -441,7 +441,7 @@ export function QrCodeCanvas(props: {
                       testID={`${cardTestId()}-zoom-close`}
                       compact
                       kind="primary"
-                      label={isEn() ? "Close QR" : "收起二维码"}
+                      label={isEn() ? "Close QR" : "Close QR"}
                       onPress={() => expanded.set(false)}
                     />
                   </View>
@@ -457,10 +457,10 @@ export function QrCodeCanvas(props: {
                       {copied()
                         ? isEn()
                           ? "URL Copied"
-                          : "已复制链接"
+                          : "URL Copied"
                         : isEn()
                           ? "Copy URL"
-                          : "复制链接"}
+                          : "Copy URL"}
                     </Text>
                   </Button>
                   <Button
@@ -469,7 +469,7 @@ export function QrCodeCanvas(props: {
                     class="min-h-11 px-5 rounded-full bg-eye-core items-center justify-center active:opacity-75 focus-visible:border-face-amber-edge"
                   >
                     <Text class="text-stage-bg text-xs font-bold">
-                      {isEn() ? "Close QR" : "收起二维码"}
+                      {isEn() ? "Close QR" : "Close QR"}
                     </Text>
                   </Button>
                 </View>

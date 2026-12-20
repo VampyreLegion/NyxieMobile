@@ -11,61 +11,61 @@ const MANAGE_SCHEDULE_SCHEMA: VoiceToolSchema = {
   type: "function",
   name: "manage_schedule",
   description:
-    "管理定时任务、一次性提醒与周期检查（不用于勿扰时段，勿扰请用 manage_quiet_hours）。create 必填 title、prompt、trigger_kind 及对应时间（once: delay_seconds 或 run_at；interval: every_seconds>=60；cron: 5段 cron_expr）和 execution_policy（check_only 仅只读检查 / authorized_action 用户授权操作）；update/cancel/run_now 必填 rule_id；list 可按 state 过滤。",
+    "Manage timed tasks, one-shot reminders and periodic checks (NOT quiet hours — use manage_quiet_hours). create requires title, prompt, trigger_kind with its time (once: delay_seconds or run_at; interval: every_seconds>=60; cron: 5-field cron_expr) and execution_policy (check_only for read-only checks / authorized_action for user-authorized actions); update/cancel/run_now require rule_id; list can filter by state.",
   parameters: {
     type: "object",
     properties: {
       action: {
         type: "string",
         enum: ["create", "list", "update", "cancel", "run_now"],
-        description: "操作类型：create、list、update、cancel 或 run_now。",
+        description: "Action: create, list, update, cancel or run_now.",
       },
       rule_id: {
         type: "string",
-        description: "规则 ID（update、cancel、run_now 必填）。",
+        description: "Rule id (required for update, cancel, run_now).",
       },
       title: {
         type: "string",
-        description: "规则简短标题（create 必填）。",
+        description: "Short rule title (required for create).",
       },
       prompt: {
         type: "string",
-        description: "触发时在隔离会话中执行的完整自包含指令（create 必填）。",
+        description: "Full self-contained instruction executed in an isolated session when triggered (required for create).",
       },
       trigger_kind: {
         type: "string",
         enum: ["once", "interval", "cron"],
-        description: "触发方式：once、interval 或 cron（create 必填）。",
+        description: "Trigger kind: once, interval or cron (required for create).",
       },
       delay_seconds: {
         type: "string",
-        description: "once 相对延迟秒数，例如 '300' 表示 5 分钟后。",
+        description: "Relative delay in seconds for once, e.g. '300' means five minutes.",
       },
       run_at: {
         type: "string",
-        description: "once 绝对触发时间（ISO-8601 字符串）。",
+        description: "Absolute trigger time for once (ISO-8601 string).",
       },
       every_seconds: {
         type: "string",
-        description: "interval 固定间隔秒数（整数字符串，至少 '60'）。",
+        description: "Fixed interval seconds for interval (integer string, at least '60').",
       },
       cron_expr: {
         type: "string",
-        description: "5 段标准 Cron 表达式（分 时 日 月 周），如 '0 9 * * *'。",
+        description: "Standard 5-field cron expression (minute hour day month weekday), e.g. '0 9 * * *'.",
       },
       execution_policy: {
         type: "string",
         enum: ["check_only", "authorized_action"],
-        description: "权限策略：只读检查传 check_only，写操作或控制设备传 authorized_action。",
+        description: "Permission policy: check_only for read-only checks, authorized_action for writes or device control.",
       },
       dedupe_key: {
         type: "string",
-        description: "可选去重键。",
+        description: "Optional dedup key.",
       },
       enabled: {
         type: "string",
         enum: ["true", "false"],
-        description: "是否启用（'true' 或 'false'）。",
+        description: "Enabled flag ('true' or 'false').",
       },
       state: {
         type: "string",
@@ -78,7 +78,7 @@ const MANAGE_SCHEDULE_SCHEMA: VoiceToolSchema = {
           "cancelled",
           "unconfirmed",
         ],
-        description: "action=list 时的状态过滤条件。",
+        description: "State filter for action=list.",
       },
     },
     required: ["action"],
@@ -90,39 +90,39 @@ const MANAGE_QUIET_HOURS_SCHEMA: VoiceToolSchema = {
   type: "function",
   name: "manage_quiet_hours",
   description:
-    "查询、添加、修改、删除或开关勿扰时段（如「晚上十一点到早上八点别出声」）。支持跨午夜（start_time='23:00', end_time='08:00'）。add 需 start_time/end_time；update/remove 必填 window_id；set_enabled 必填 enabled。",
+    "Query, add, modify, delete or toggle quiet-hours windows (e.g. no sound from eleven at night to eight in the morning). Supports crossing midnight (start_time='23:00', end_time='08:00'). add requires start_time/end_time; update/remove require window_id; set_enabled requires enabled.",
   parameters: {
     type: "object",
     properties: {
       action: {
         type: "string",
         enum: ["list", "add", "update", "remove", "set_enabled"],
-        description: "操作类型：list、add、update、remove 或 set_enabled。",
+        description: "Action: list, add, update, remove or set_enabled.",
       },
       window_id: {
         type: "string",
-        description: "勿扰时段 ID（update、remove 必填）。",
+        description: "Quiet-hours window id (required for update and remove).",
       },
       label: {
         type: "string",
-        description: "时段名称，例如 '夜间勿扰'。",
+        description: "Window name, e.g. 'Night do-not-disturb'.",
       },
       start_time: {
         type: "string",
-        description: "24 小时制本地开始时间 HH:MM，例如 '23:00'。",
+        description: "Local start time in 24-hour HH:MM, e.g. '23:00'.",
       },
       end_time: {
         type: "string",
-        description: "24 小时制本地结束时间 HH:MM，例如 '08:00'（早于开始时间表示跨午夜）。",
+        description: "Local end time in 24-hour HH:MM, e.g. '08:00' (earlier than start means it crosses midnight).",
       },
       days_of_week: {
         type: "string",
-        description: "可选适用星期，逗号分隔 0(周日)..6(周六)，如 '1,2,3,4,5'；省略表示每天。",
+        description: "Optional applicable weekdays, comma-separated 0(Sun)..6(Sat), e.g. '1,2,3,4,5'; omit for every day.",
       },
       enabled: {
         type: "string",
         enum: ["true", "false"],
-        description: "set_enabled 时控制总开关；add/update 时控制该时段开关（'true' 或 'false'）。",
+        description: "Master switch for set_enabled; this window switch for add/update ('true' or 'false').",
       },
     },
     required: ["action"],

@@ -14,17 +14,17 @@ const MAX_FACT_CHARS = 240;
 const MAX_SEEN_FINGERPRINTS = 256;
 
 const TRIVIAL_UTTERANCE_RE =
-  /^(?:嗯+|哦+|好(?:的|呀|吧)?|行|可以|谢谢|没事|不用了|知道了|拜拜|再见|哈哈+|ok|okay|yes|no|yeah|yep|nope|thanks|thank you|got it|sure|bye)[。！!,.，?？]*$/i;
+  /^(?:mm+|uh+|oh+|ok+|okay+|yeah+|yep|nope|sure|fine|thanks?|thank you|got it|gotcha|bye|goodbye|alright|roger|noted|understood)[.!.,?]*$/i;
 
-const SIDECAR_MEMORY_SYSTEM_PROMPT = `你是个人长期记忆旁路提取器。你会收到带编号（[1]、[2]...）的当前个人记忆列表，以及一段新增语音对话。
+const SIDECAR_MEMORY_SYSTEM_PROMPT = `You are a sidecar extractor for personal long-term memory. You receive the current numbered personal memory list ([1], [2]...) and a new voice conversation.
 
-严格规则：
-1. 只提取对未来对话和办事有长期价值的个人事实：稳定偏好、作息/饮食/过敏与禁忌、重要人际称呼与关系、居住/工作与设备使用习惯、长期项目目标、或用户对旧记忆的纠正与遗忘要求。
-2. 严禁提取一次性查询（天气、时间、单次开关灯）、闲聊客套、临时情绪，或与现有编号条目重复的内容。
-3. 合并与更新优先于重复追加：若用户补充、细化或推翻了某条现有记忆（例如 [1] 说“住在上海”，现在说“搬去杭州了”；或 [2] 说“喜欢喝拿铁”，现在说“早上爱喝冰拿铁”），使用 replace 指定精确编号 index 合并改写为一条清晰事实，不要再在 add 中重复新增。
-4. 精确遗忘：只有当用户明确要求忘掉某条记忆或某条记忆已完全失效且无需替换时，才在 remove 中填入对应精确编号 index；绝不凭猜测删除无关编号。
-5. 每条 fact 写成一句简短、客观、无日期前缀的事实（最多 60 字）。
-6. 只输出一个合法 JSON 对象，格式固定为：{"add":[],"replace":[],"remove":[]}，其中 replace 元素为 {"index":1,"fact":"新事实"}，remove 元素为正整数编号。如果没有任何值得更新的记忆，输出 {"add":[],"replace":[],"remove":[]}。不要输出任何解释或额外文本。`;
+Strict rules:
+1. Extract only personal facts with lasting value for future conversation and tasks: stable preferences, routines/diet/allergies and taboos, important people and relationships, living/work and device-use habits, long-term project goals, or user corrections and forgetting requests about old memories.
+2. Never extract one-off queries (weather, time, a single light toggle), small talk, transient mood, or content duplicating an existing numbered entry.
+3. Merge and update beat duplicate appends: when the user supplements, refines or overturns an existing memory (e.g. [1] said lives in Shanghai and now says moved to Hangzhou; or [2] likes lattes and now loves iced lattes in the morning), use replace with the exact index and rewrite one clear fact; do not also add a duplicate.
+4. Exact forgetting: only place an exact index in remove when the user explicitly asks to forget that memory or it is fully void with no replacement; never delete unrelated indexes on a guess.
+5. Write each fact as one short, objective sentence without a date prefix (max 60 chars).
+6. Output exactly one valid JSON object of the fixed shape {"add":[],"replace":[],"remove":[]}; replace elements are {"index":1,"fact":"new fact"} and remove elements are positive integer indexes. If nothing deserves updating, output {"add":[],"replace":[],"remove":[]}. No explanations or extra text.`;
 
 export interface SidecarLlmRequest {
   readonly systemPrompt: string;
@@ -321,18 +321,18 @@ export class VoiceMemoryObserver {
       const existingBlock =
         numberedLines.length > 0
           ? numberedLines.map((item) => `[${item.index}] ${item.line}`).join("\n")
-          : "（空）";
+          : "(empty)";
       const transcriptLines = batch
         .map(
           ({ msg }) =>
-            `${msg.role === "user" ? "用户" : "LOOI"}：${msg.content.replace(/\s+/g, " ").trim()}`,
+            `${msg.role === "user" ? "LOOI" : "LOOI"}：${msg.content.replace(/\s+/g, " ").trim()}`,
         )
         .join("\n");
       const userPrompt = [
-        "当前个人记忆（带编号）：",
+        "Current personal memory (numbered):",
         existingBlock,
         "",
-        "新增语音对话：",
+        "New voice conversation:",
         transcriptLines,
       ].join("\n");
 

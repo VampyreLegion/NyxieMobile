@@ -199,7 +199,7 @@ define_class!(
                         let generation = mgr.generation;
                         mgr.want_scan = false;
                         if let Ok(mut shared) = self.ivars().shared.lock() {
-                            shared.on_error(generation, "系统蓝牙未开启");
+                            shared.on_error(generation, "System Bluetooth is off");
                         }
                     }
                 }
@@ -342,7 +342,7 @@ define_class!(
             });
             if let Some(generation_id) = generation {
                 if let Ok(mut shared) = self.ivars().shared.lock() {
-                    shared.on_disconnected(generation_id, "无法连接到 LOOI 底座");
+                    shared.on_disconnected(generation_id, "Cannot connect to the LOOI dock");
                 }
             }
         }
@@ -422,7 +422,7 @@ define_class!(
                 let p_name: Option<Retained<NSString>> = msg_send![peripheral, name];
                 (
                     uuid_ns.to_string(),
-                    p_name.map(|s| s.to_string()).unwrap_or_else(|| "LOOI 桌面底座".into()),
+                    p_name.map(|s| s.to_string()).unwrap_or_else(|| "LOOI Desk Dock".into()),
                 )
             };
 
@@ -486,7 +486,7 @@ define_class!(
             }) else { return };
             if error.is_some() {
                 if let Ok(mut shared) = self.ivars().shared.lock() {
-                    shared.on_error(generation, "底座通知订阅失败");
+                    shared.on_error(generation, "Dock notification subscription failed");
                 }
                 return;
             }
@@ -568,7 +568,7 @@ define_class!(
             };
             if error.is_some() {
                 if let Ok(mut shared) = self.ivars().shared.lock() {
-                    shared.on_error(generation, "蓝牙特征值写入失败");
+                    shared.on_error(generation, "Bluetooth characteristic write failed");
                 }
                 return;
             }

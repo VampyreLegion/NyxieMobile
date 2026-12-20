@@ -137,6 +137,8 @@ fn main() {
         println!("cargo:rerun-if-changed=native/ios/DeviceMotion.m");
         println!("cargo:rerun-if-changed=native/ios/ScheduleNative.m");
         println!("cargo:rerun-if-changed=native/ios/CalendarNative.m");
+        println!("cargo:rerun-if-changed=native/ios/LocationNative.m");
+        println!("cargo:rerun-if-changed=native/ios/WellnessNative.m");
         println!("cargo:rerun-if-changed=native/ios/SystemTts.m");
         println!("cargo:rerun-if-changed=native/ios/AppUpdateNative.m");
         println!("cargo:rerun-if-changed=native/ios/WakeAudioIos.m");

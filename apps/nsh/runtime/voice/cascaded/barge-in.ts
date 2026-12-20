@@ -3,9 +3,9 @@ import type { VoiceAudioPort } from "../types.js";
 import { overWords } from "./turn-words.js";
 
 const DUCKING_GAIN_LINEAR = 0.2512; // -12 dB
-const BARGE_IN_MIN_UTTERANCE_MS = 350;
+const BARGE_IN_MIN_UTTERANCE_MS = 800;
 const BARGE_IN_FAST_TIMEOUT_MS = 1_600;
-const BARGE_IN_STREAMING_MIN_CHARS = 4;
+const BARGE_IN_STREAMING_MIN_CHARS = 40;
 
 const PAUSE_EXTRA_MS: Record<CascadedPausePreset, number> = {
   fast: 0,

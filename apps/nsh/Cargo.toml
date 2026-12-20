@@ -43,7 +43,6 @@ libc = "0.2"
 [target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
 tar = "0.4"
 flate2 = "1"
-rquickjs = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["bindgen"] }
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
 security-framework = "=3.7.0"
@@ -61,6 +60,11 @@ dispatch2 = "=0.3.1"
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "=0.21.1"
 ndk-context = "=0.1.1"
+# Android alone needs bindgen: quickjs-jit-sys ships no android bindings. iOS gets
+# shipped aarch64-apple-ios bindings via the vendored crate in [patch.crates-io]
+# below — iOS bindgen emitted link_names WITHOUT the Mach-O underscore, so ld64
+# could not match the archive's _qjsjit_* symbols (see ios-package-7 diagnosis).
+rquickjs = { package = "quickjs-jit", version = "=0.15.1", default-features = false, features = ["bindgen"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 secret-service = { version = "=5.2.0", default-features = false, features = ["rt-async-io-crypto-rust"] }
@@ -120,3 +124,9 @@ application = [
   '<provider android:name="com.superlooi.nsh.UpdateApkProvider" android:authorities="${applicationId}.update-apk" android:exported="false" android:grantUriPermissions="true"/>',
 ]
 libraries = [".nsh/android/super-looi-native.aar"]
+
+# Vendored quickjs-jit-sys adding shipped src/bindings/aarch64-apple-ios.rs
+# (byte-copy of the aarch64-apple-darwin bindings; same arm64 LP64 Darwin ABI,
+# plain #[link_name = "qjsjit_*"] so rustc applies the Mach-O underscore).
+[patch.crates-io]
+quickjs-jit-sys = { path = "vendor/quickjs-jit-sys" }

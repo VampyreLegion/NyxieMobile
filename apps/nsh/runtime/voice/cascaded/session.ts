@@ -97,7 +97,7 @@ export class CascadedVoiceSession implements VoiceSession {
     this.conversationHistory = [...(options.history ?? [])];
     this.config = options.voiceIdOverride !== undefined ? { ...options.config, ttsVoiceId: options.voiceIdOverride } : options.config;
     const homeChoices = options.home?.references.lastPresented();
-    this.previousHomeChoices = homeChoices?.length ? `重连前最后一组家居候选数据，按当时的返回顺序排列。用户继续选择时可参考这些引用，后续工具返回的候选优先。\n${JSON.stringify(homeChoices)}` : "";
+    this.previousHomeChoices = homeChoices?.length ? `Last set of home-device candidates before reconnect, in the order returned. Use these refs if the user continues choosing; later tool results take precedence.\n${JSON.stringify(homeChoices)}` : "";
     this.asr = new AsrBackend({ audio: options.audio, config: () => this.config, fetch: options.fetch, redactSecrets: options.redactSecrets });
     this.tts = new TtsBackend({ audio: options.audio, vault: options.vault, credentials: options.credentials, config: () => this.config, fetch: options.fetch, redactSecrets: options.redactSecrets });
     this.bargeIn = new BargeInController({
@@ -220,7 +220,7 @@ export class CascadedVoiceSession implements VoiceSession {
     }
     if (this.disposed) return;
     if (this.purpose === "preview") {
-      const sample = this.options.previewText?.trim() || (this.conversationLanguage === "en-US" ? "Hi, I am LOOI. Let's start chatting." : "你好，我是 LOOI。我们可以开始聊天了。");
+      const sample = this.options.previewText?.trim() || (this.conversationLanguage === "en-US" ? "Hi, I am LOOI. Let's start chatting." : "Hi, I am LOOI. Let's start chatting.");
       this.tick();
       void executeVerbatimTurn(this.turnHost(), sample);
       return;

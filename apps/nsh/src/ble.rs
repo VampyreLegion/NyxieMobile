@@ -109,7 +109,7 @@ impl BleState {
             return;
         }
         let display_name = if name.trim().is_empty() {
-            "LOOI 桌面底座".to_owned()
+            "LOOI Desk Dock".to_owned()
         } else {
             name.trim().to_owned()
         };
@@ -351,7 +351,7 @@ impl LooiBle {
             if let Some(found) = state.candidates.iter().find(|c| c.id == target_id) {
                 state.device_name = found.name.clone();
             } else if state.device_name.is_empty() {
-                state.device_name = "LOOI 桌面底座".into();
+                state.device_name = "LOOI Desk Dock".into();
             }
             state.generation
         };
@@ -531,7 +531,7 @@ mod tests {
         assert!(!state.on_notification(1, "FED9", "05"));
 
         // Current generation connects
-        assert!(state.on_connected(1, "looi-01", "LOOI 桌面底座"));
+        assert!(state.on_connected(1, "looi-01", "LOOI Desk Dock"));
         assert_eq!(state.state, "connected");
 
         state.on_read_result(0, "FED8", "4c01");

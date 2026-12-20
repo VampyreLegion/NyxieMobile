@@ -76,7 +76,7 @@ function defaultCascadedConfig(): CascadedVoiceConfig {
     ttsCustomBaseUrl: "",
     ttsCustomApiKey: "",
     ttsCustomModel: "",
-    pausePreset: "balanced",
+    pausePreset: "patient",
     streamingSubtitleEnabled: false,
   };
 }

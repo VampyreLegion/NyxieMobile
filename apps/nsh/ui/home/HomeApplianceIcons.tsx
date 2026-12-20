@@ -394,7 +394,7 @@ export function ApplianceIcon(props: {
  * Unmistakable circular Power Icon button (`⏻`):
  * - Lit (`isOn = true`): `bg-primary` with `primary-foreground` power icon
  * - Off (`isOn = false`): `bg-muted border-border` with `muted-foreground` power icon
- * Eliminates ambiguous "开启" / "关闭" button text while remaining language-agnostic.
+ * Eliminates ambiguous "on" / "off" button text while remaining language-agnostic.
  */
 export function PowerIconButton(props: {
   isOn: boolean;

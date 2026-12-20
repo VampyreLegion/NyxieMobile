@@ -6,6 +6,8 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import type { HomeSemanticIndex } from "@super-looi/home-devices";
 import { RobotFaceController } from "@super-looi/runtime/face";
 import { isWithinQuietHours } from "@super-looi/runtime/schedule";
@@ -15,6 +17,8 @@ import type { FastPathDomainPack, FastPathEntitySpec } from "../plugins/contract
 import { VideoAccount, type XiaomiVideoAuthState, type XiaomiVideoLoginState } from "../video-account.js";
 import { IntentRouter } from "../voice/intent-router.js";
 import { VoiceRuntime } from "../voice/runtime.js";
+import { NyxieModes } from "../nyxie-modes.js";
+import { NyxieWorkout } from "../nyxie-workout.js";
 import { VoiceTaskCoordinator } from "../voice/task-coordinator.js";
 import { VoiceMemoryObserver } from "../voice/memory-observer.js";
 import type { VoiceState } from "../voice/types.js";
@@ -28,9 +32,11 @@ import {
   createWorkerDeviceMotionHost,
   createWorkerEmbodiedWebRtcHost,
   createWorkerLanRoomHost,
+  createWorkerLocationHost,
   createWorkerScheduleHost,
   createWorkerVault,
   createWorkerVoiceAudio,
+  createWorkerWellnessHost,
   createWorkerXiaomiCameraHost,
   requestUiModal,
 } from "./native-adapters.js";
@@ -73,6 +79,93 @@ export class WorkerRuntimeServer {
   readonly scheduleHost = createWorkerScheduleHost();
   readonly calendarHost = createWorkerCalendarHost();
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
+  readonly locationHost = createWorkerLocationHost();
+  readonly wellnessHost = createWorkerWellnessHost();
+
+  private _workout?: NyxieWorkout;
+  private workoutEngine(): NyxieWorkout {
+    if (!this._workout) {
+      this._workout = new NyxieWorkout(
+        this.runtime.body as never,
+        (text) => {
+          const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          void this.runtime.proactive.submit({
+            id: `workout_${stamp}`,
+            source: "voice_task",
+            category: "task_result",
+            contract: "user_delegated",
+            urgencyHint: "normal",
+            title: "Workout coach",
+            rawSummary: text,
+            spokenCandidate: text,
+            contextReceipt: `[Workout] ${text}`,
+            dedupeKey: `workout:${stamp}`,
+            verbatim: true,
+          } as never);
+        },
+        {
+          vibrate: (pattern) => this.wellnessHost.vibrate(pattern),
+          pedometerSince: (startMs) => this.wellnessHost.pedometerSince(startMs),
+        },
+        {
+          append: (line) => {
+                        try {
+              const dir = process.env.NYXIE_WORKOUT_DIR || join(process.cwd(), "nyxie");
+              mkdirSync(dir, { recursive: true });
+              appendFileSync(join(dir, "workouts.jsonl"), line + "\n", "utf8");
+            } catch {
+              /* in-memory fallback inside the engine */
+            }
+          },
+        },
+      );
+    }
+    return this._workout;
+  }
+
+  private async nyxieSensesImpl(sense: string, opts?: { days?: number; pattern?: string }): Promise<string> {
+    if (sense === "where_am_i") {
+      const status = this.locationHost.permissionStatus();
+      if (status !== "granted") {
+        const after = await this.locationHost.requestPermission();
+        if (after !== "granted") return `Location permission is ${after}.`;
+      }
+      try {
+        const raw = await this.locationHost.currentLocation();
+        const loc = JSON.parse(raw) as Record<string, number>;
+        return `Position ${loc.lat?.toFixed(4)}, ${loc.lon?.toFixed(4)} (+/-${Math.round(loc.accuracyM ?? 0)} m)` +
+          (typeof loc.headingDeg === "number" ? `, facing ${Math.round(loc.headingDeg)}°` : "") + ".";
+      } catch (err) {
+        return `Could not get a GPS fix: ${String((err as Error)?.message ?? err)}`;
+      }
+    }
+    if (sense === "steps") {
+      const days = Math.min(Math.max(Math.round(opts?.days ?? 1), 1), 31);
+      try {
+        const raw = await this.wellnessHost.pedometerDays(days);
+        const daysArr = (JSON.parse(raw)?.days ?? []) as { date?: string; steps?: number; distanceM?: number }[];
+        const totalSteps = daysArr.reduce((s, d) => s + (d.steps ?? 0), 0);
+        const totalKm = daysArr.reduce((s, d) => s + (d.distanceM ?? 0), 0) / 1000;
+        const perDay = daysArr.map((d) => `${d.date ?? "?"}: ${d.steps ?? 0}`).join("; ");
+        return `${totalSteps.toLocaleString("en-US")} steps over ${days} day(s), about ${totalKm.toFixed(1)} km. ${perDay}`;
+      } catch (err) {
+        return `Pedometer unavailable: ${String((err as Error)?.message ?? err)}`;
+      }
+    }
+    if (sense === "vibrate") {
+      this.wellnessHost.vibrate(opts?.pattern || "impact_medium");
+      return "Fired a haptic pulse on the phone.";
+    }
+    return `Unknown sense "${sense}". Use where_am_i, steps or vibrate.`;
+  }
+
+  private _nyxieModes?: NyxieModes;
+  private nyxieModesEngine(): NyxieModes {
+    if (!this._nyxieModes) {
+      this._nyxieModes = new NyxieModes(this.runtime.body as never, this.deviceCameraHost as never);
+    }
+    return this._nyxieModes;
+  }
   readonly embodiedWebRtcHost = createWorkerEmbodiedWebRtcHost();
   readonly deviceMotionHost = createWorkerDeviceMotionHost();
   readonly lanRoomHost = createWorkerLanRoomHost();
@@ -317,12 +410,40 @@ export class WorkerRuntimeServer {
       conversationId: () => this.runtime.agent.voiceConversationId(),
       defaultLanguage: () => this.uiContext.locale,
       ambientContext: () =>
-        this.runtime.voiceAmbientContext(this.voiceTaskCoordinator.recentTasks()),
+        this.runtime.voiceAmbientContext(this.voiceTaskCoordinator.recentTasks()) +
+        this.nyxieModesEngine().note() +
+        this.workoutEngine().note(),
       redactSecrets: (text: string) => this.runtime.redactSecrets(text),
       taskBridge: this.voiceTaskCoordinator,
       home: () => this.runtime.home.voiceHome(),
       schedule: () => this.runtime.schedule.voiceSchedule(),
       isQuietHoursNow: () => this.runtime.schedule.isQuietHoursNow(),
+      setNyxieMode: (mode: string, seconds?: number) => this.nyxieModesEngine().set(mode, seconds),
+      playNyxieGame: (game: string, action?: string, topic?: string) =>
+        Promise.resolve(this.nyxieModesEngine().play(game, action, topic)),
+      startWorkout: async (action: string, routine?: string) => {
+        const engine = this.workoutEngine();
+        switch (action) {
+          case "start":
+            return engine.start(routine ?? "random");
+          case "skip":
+            return engine.skip();
+          case "stop":
+            return engine.stop();
+          case "status":
+            return engine.status();
+          case "list":
+            return NyxieWorkout.listRoutines()
+              .map((r) => `${r.id}: ${r.title} (${r.moves} moves, ~${r.minutes} min)`)
+              .join("; ");
+          case "summary":
+            return await engine.weekSummary();
+          default:
+            return `Unknown workout action "${action}". Use start, skip, stop, status, list or summary.`;
+        }
+      },
+      nyxieSenses: (sense: string, opts?: { days?: number; pattern?: string }) =>
+        this.nyxieSensesImpl(sense, opts),
       controlBody: async (actionName: string, durationMs?: number, extra?: any) => {
         const receipt = await this.runtime.body.control(
           {
@@ -496,8 +617,8 @@ export class WorkerRuntimeServer {
               title: item.title,
               rawSummary: summary,
               spokenCandidate: isNeedsUser
-                ? `工作项 ${item.title} 需要你确认一下：${summary}`
-                : `工作项 ${item.title} 已经完成了：${summary}`,
+                ? `Work item ${item.title}  needs your confirmation: ${summary}`
+                : `Work item ${item.title}  has completed: ${summary}`,
               contextReceipt: `[WorkItem ${item.id} (${item.state})] ${item.title}: ${summary}`,
               urgencyHint: isNeedsUser ? "high" : "normal",
               followUpExpected: isNeedsUser,
@@ -743,8 +864,8 @@ export class WorkerRuntimeServer {
             attemptedWrite: batchRes.executedCount > 0,
             handled: !anyFailed && anyApplied,
             spokenReply: anyFailed
-              ? `${room}部分设备执行失败`
-              : `好的，已${batchVal ? "打开" : "关闭"}${room}设备`,
+              ? `${room} some devices failed to execute`
+              : `Done, I ${batchVal ? "turned on " : "turned off "}${room}devices`,
             receipt: batchRes,
           };
         }
@@ -816,14 +937,14 @@ export class WorkerRuntimeServer {
           const idx = rawHome.getSemanticIndex();
           const entry =
             idx.byEntityId.get(match.entityId) ?? idx.byApplianceId.get(match.entityId);
-          const label = entry?.name ?? "设备";
+          const label = entry?.name ?? "devices";
           const spokenReply = verified
             ? typeof res.actualTargetValue === "boolean"
-              ? `好的，已${res.actualTargetValue ? "打开" : "关闭"}${label}`
+              ? `Done, I ${res.actualTargetValue ? "turned on " : "turned off "}${label}`
               : res.actualTargetValue !== null
-                ? `好的，已将${label}调到${res.actualTargetValue}`
-                : `好的，已执行${label}`
-            : `操作未确认，${diagError?.reason ?? res.receipt.reason_code ?? "请检查设备状态"}`;
+                ? `Done, set ${label} to ${res.actualTargetValue}`
+                : `Done, executed ${label}`
+            : `Operation not confirmed: ${diagError?.reason ?? res.receipt.reason_code ?? "please check the device state"}`;
           return {
             attemptedWrite: true,
             handled: verified,
@@ -857,7 +978,7 @@ export class WorkerRuntimeServer {
           return {
             attemptedWrite: !preWrite,
             handled: false,
-            ...(preWrite ? {} : { spokenReply: `设备控制失败：${reason}` }),
+            ...(preWrite ? {} : { spokenReply: `Device control failed: ${reason}` }),
             receipt: { stage, code, reason },
             stage,
             code,

@@ -94,15 +94,15 @@ export interface VoiceAmbientContextSnapshot {
   readonly homeDevices?: readonly AmbientHomeDeviceItem[];
 }
 
-const WEEKDAYS_ZH = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"] as const;
+const WEEKDAYS_ZH = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 function dayPeriodZh(hour: number): string {
-  if (hour < 6) return "凌晨";
-  if (hour < 11) return "上午";
-  if (hour < 14) return "中午";
-  if (hour < 18) return "下午";
-  if (hour < 23) return "晚上";
-  return "深夜";
+  if (hour < 6) return "early morning";
+  if (hour < 11) return "morning";
+  if (hour < 14) return "midday";
+  if (hour < 18) return "afternoon";
+  if (hour < 23) return "evening";
+  return "late night";
 }
 
 function formatLocalTimestamp(date: Date): string {
@@ -158,12 +158,12 @@ export function readPersonalMemoryExcerpt(
 
 function formatTaskLine(task: VoiceTaskStatusSnapshot): string {
   const stateLabel: Record<VoiceTaskStatusSnapshot["state"], string> = {
-    running: "进行中",
-    queued: "排队中",
-    waiting_user: "待屏幕确认",
-    completed: "已完成",
-    failed: "失败",
-    cancelled: "已取消",
+    running: "running",
+    queued: "queued",
+    waiting_user: "waiting for screen confirmation",
+    completed: "completed",
+    failed: "failed",
+    cancelled: "cancelled",
   };
   const prompt = task.prompt.replace(/\s+/g, " ").trim().slice(0, 60);
   const detail = (task.answer ?? task.error ?? task.latestSummary)
@@ -183,7 +183,7 @@ function formatHomeOverview(devices: readonly AmbientHomeDeviceItem[]): string {
   if (activeDevices.length === 0) return "";
   const byRoom = new Map<string, string[]>();
   for (const device of activeDevices) {
-    const room = device.room?.trim() || "未分房间";
+    const room = device.room?.trim() || "Unzoned";
     const label = compactDeviceLabel(device.name);
     if (!label) continue;
     const list = byRoom.get(room) ?? [];
@@ -193,7 +193,7 @@ function formatHomeOverview(devices: readonly AmbientHomeDeviceItem[]): string {
   const summary = Array.from(byRoom.entries())
     .map(([room, names]) => `${room}：${names.join("、")}`)
     .join("；");
-  return `${summary}（共 ${activeDevices.length} 台设备，控制前仍按工具回执确认）`;
+  return `${summary} (${activeDevices.length} devices; still confirm via tool receipts before control)`;
 }
 
 /**
@@ -206,20 +206,20 @@ export function buildVoiceAmbientContext(snapshot: VoiceAmbientContextSnapshot):
   const sections: string[] = [];
 
   const statusTags = [
-    `当前时间：${formatLocalTimestamp(now)}`,
-    snapshot.isQuietHours ? "当前处于勿扰时段" : "",
-    snapshot.bodyConnected ? "LOOI 底座已连接" : "",
+    `Current time: ${formatLocalTimestamp(now)}`,
+    snapshot.isQuietHours ? "Quiet hours are active" : "",
+    snapshot.bodyConnected ? "LOOI dock is connected" : "",
   ].filter(Boolean);
   sections.push(statusTags.join("；"));
 
   const memory = snapshot.memoryBody?.trim();
   if (memory) {
-    sections.push(`用户长期记忆（直接了解，无需重复追问）：\n${memory}`);
+    sections.push(`User long-term memory (known directly; don't re-ask):\n${memory}`);
   }
 
   const tasks = (snapshot.tasks ?? []).slice(0, MAX_TASK_ITEMS);
   if (tasks.length > 0) {
-    sections.push(`后台任务态势：\n${tasks.map(formatTaskLine).join("\n")}`);
+    sections.push(`Background task status:\n${tasks.map(formatTaskLine).join("\n")}`);
   }
 
   const schedules = (snapshot.schedules ?? []).slice(0, MAX_SCHEDULE_ITEMS);
@@ -227,14 +227,14 @@ export function buildVoiceAmbientContext(snapshot: VoiceAmbientContextSnapshot):
     const lines = schedules.map((item) =>
       item.when ? `- ${item.title}（${item.when}）` : `- ${item.title}`,
     );
-    sections.push(`启用中的近期提醒/日程：\n${lines.join("\n")}`);
+    sections.push(`Active upcoming reminders/schedules:\n${lines.join("\n")}`);
   }
 
   const homeSummary = snapshot.homeDevices?.length
     ? formatHomeOverview(snapshot.homeDevices)
     : "";
   if (homeSummary) {
-    sections.push(`已知家居设备概览（仅作理解参考，实际控制调用家居工具）：\n${homeSummary}`);
+    sections.push(`Known home-device overview (reference only; call home tools for control):\n${homeSummary}`);
   }
 
   const rendered = `[Current Situational Context]\n${sections.join("\n\n")}`;

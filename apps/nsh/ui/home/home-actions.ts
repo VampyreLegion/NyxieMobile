@@ -157,7 +157,7 @@ export function createHomeController(store: ReturnType<typeof createAppStore>) {
     dispatchTogglePrimitive({
       kind: "toggle",
       id: "power",
-      label: "电源",
+      label: "Power",
       entityId,
       domain,
       isOn: currentOn,
@@ -202,7 +202,7 @@ export function createHomeController(store: ReturnType<typeof createAppStore>) {
       {
         kind: "range",
         id: "thermostat",
-        label: "温度",
+        label: "Temperature",
         entityId,
         domain,
         service: domain === "climate" ? "set_temperature" : "set_value",
@@ -222,7 +222,7 @@ export function createHomeController(store: ReturnType<typeof createAppStore>) {
       {
         kind: "range",
         id: "brightness",
-        label: "亮度",
+        label: "Brightness",
         entityId,
         domain: "light",
         service: "turn_on",
@@ -243,7 +243,7 @@ export function createHomeController(store: ReturnType<typeof createAppStore>) {
       {
         kind: "range",
         id: "color_temp",
-        label: "色温",
+        label: "Color temperature",
         entityId,
         domain: "light",
         service: "turn_on",

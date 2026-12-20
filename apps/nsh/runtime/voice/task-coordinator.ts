@@ -183,13 +183,13 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
   ): Promise<VoiceTaskSubmissionResult> {
     const trimmed = prompt.trim();
     if (!trimmed) {
-      return { status: "failed", error: "任务描述不能为空。" };
+      return { status: "failed", error: "Task description cannot be empty." };
     }
     if (this.options.isExternalBusy?.()) {
       return {
         status: "busy",
         taskId: "foreground_task",
-        latestSummary: "当前已有前台任务正在执行",
+        latestSummary: "A foreground task is already running",
       };
     }
 
@@ -216,7 +216,7 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
       return {
         status: "busy",
         taskId: busyLeader ? this.publicId(busyLeader) : "background_pool_full",
-        latestSummary: busyLeader?.latestSummary ?? "后台任务槽位已满",
+        latestSummary: busyLeader?.latestSummary ?? "Background task slots are full",
       };
     }
 
@@ -400,18 +400,18 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
   ): Promise<{ status: "queued" | "handled"; taskId: string }> {
     const record = this.matchTask(taskId);
     if (!record) {
-      throw new Error("当前任务没有正在执行的 Pi 会话。");
+      throw new Error("This task has no active session.");
     }
     if (record.state === "queued") {
-      record.prompt = `${record.prompt}\n补充要求：${message}`;
+      record.prompt = `${record.prompt}\nAdditional requirement:${message}`;
       record.latestSummary = `updated: ${message.slice(0, 60)}`;
       return { status: "handled", taskId: this.publicId(record) };
     }
     if (!this.activeTasks.has(record.localId) || !record.runtimeTaskId) {
-      throw new Error("当前任务没有正在执行的 Pi 会话。");
+      throw new Error("This task has no active session.");
     }
     if (!this.options.sendRunningTaskMessage) {
-      throw new Error("当前宿主未接入 Pi 消息队列。");
+      throw new Error("This task has no active Pi session on the host.");
     }
     const status = await this.options.sendRunningTaskMessage(record.runtimeTaskId, message, behavior);
     return { status, taskId: this.publicId(record) };
@@ -571,8 +571,8 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
           ? "I need your permission on screen before I can continue."
           : "I have a quick question on screen for you."
         : kind === "approval"
-          ? "需要你在屏幕上确认一下，确认后我继续。"
-          : "有个问题需要你看一下屏幕。";
+          ? "I need a confirmation from you on screen, then I'll continue."
+          : "There's a question that needs a look at the screen.";
     const taskId = this.publicId(record);
     this.options.onNotice?.({
       id: `${taskId}:interaction:${interactionId}`,
@@ -591,7 +591,7 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
     const rawAnswer = record.answer ?? "";
     const language = this.resolveLanguage(rawAnswer || record.prompt);
     const plain = toSpokenPlainText(rawAnswer);
-    const spokenText = plain || (language === "en-US" ? "That's done." : "刚才的事情处理好了。");
+    const spokenText = plain || (language === "en-US" ? "That's done." : "That's taken care of.");
     this.options.onNotice?.({
       id: `${taskId}:completed`,
       traceContext: record.traceContext,
@@ -614,8 +614,8 @@ export class VoiceTaskCoordinator implements VoiceTaskBridge {
           ? `I couldn't finish that: ${reason}`
           : "I couldn't finish that. You can ask me what happened."
         : reason
-          ? `刚才的事情没能做完，原因是 ${reason}`
-          : "刚才的事情没能做完，你可以问我具体情况。";
+          ? `That didn't finish — the reason was ${reason}`
+          : "That didn't finish; you can ask me for details.";
     this.options.onNotice?.({
       id: `${taskId}:failed`,
       traceContext: record.traceContext,

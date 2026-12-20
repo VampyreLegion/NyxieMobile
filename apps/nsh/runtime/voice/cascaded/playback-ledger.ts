@@ -223,10 +223,10 @@ export function formatTruncatedTurnNote(summary: TruncatedPlaybackSummary): stri
   const heard = summary.heardText.trim();
   const unheard = summary.unheardText.trim();
   if (!heard) {
-    return "[Interrupted Reply] 你上一轮回复还未被用户听到就被打断了，请根据用户最新发言重新回应。";
+    return "[Interrupted Reply] Your previous reply was interrupted before the user heard it; respond again based on the user's latest utterance.";
   }
   const unheardPreview = unheard.length > 120 ? `${unheard.slice(0, 120)}…` : unheard;
   return unheardPreview
-    ? `[Interrupted Reply] 你上一轮回复说到「${heard}」时被用户打断，后续内容（「${unheardPreview}」）用户没有听到。`
-    : `[Interrupted Reply] 你上一轮回复说到「${heard}」时被用户打断。`;
+    ? `[Interrupted Reply] Your previous reply was cut off after saying “${heard}” when the user interrupted; the following content (“${unheardPreview}”) was not heard by the user.`
+    : `[Interrupted Reply] Your previous reply was cut off after saying “${heard}” when the user interrupted.`;
 }

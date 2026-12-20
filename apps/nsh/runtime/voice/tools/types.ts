@@ -39,6 +39,10 @@ export interface VoiceToolHost {
     durationMs?: number,
     options?: VoiceBodyControlOptions,
   ): Promise<unknown>;
+  setNyxieMode?(mode: string, seconds?: number): Promise<string>;
+  playNyxieGame?(game: string, action?: string, topic?: string): Promise<string>;
+  startWorkout?(action: string, routine?: string): Promise<string>;
+  nyxieSenses?(sense: string, opts?: { days?: number; pattern?: string }): Promise<string>;
   toolTraceContext?(callId: string): TraceContext | undefined;
   redactSecrets?(text: string): string;
   sessionId?: string;

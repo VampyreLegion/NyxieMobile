@@ -50,18 +50,18 @@ export interface MemoryDreamSchedulerOptions {
 }
 
 function buildMemoryDreamSystemPrompt(memoryRoot: string): string {
-  return `你是 LOOI 的夜间个人记忆整理助手。本次任务只允许使用 memory 工具整理 ${memoryRoot} 下的 Markdown 记忆，严禁假定或虚构未读取到的事实。`;
+  return `You are Nyxie's nightly personal-memory librarian. This task may only use the memory tool to organize the Markdown memories under ${memoryRoot}; never assume or fabricate facts you have not read.`;
 }
 
 export function buildMemoryDreamPrompt(today: string): string {
   return [
-    `当前日期：${today}。请执行例行夜间个人记忆整理（仅限个人长期记忆目录）。`,
-    "整理步骤与原则：",
-    "1. 先用 memory 的 view 查看顶层目录 `.` 与分类子目录，对照上方已载入的 memory.md 索引正文与相关主题文件。",
-    "2. 精简与合并 memory.md：合并高度重复或同主题的多行零散记录，保持「每行一条、最新在前」；较长或需记录背景原因的内容整理进分类子目录 <分类>/<主题>.md，并在 memory.md 保留简洁相对链接条目（[主题](分类/文件.md) — 何时需要查阅）。",
-    "3. 清理失效信息：移除已明确过期且无长期价值的临时事项、修复断链；对目录中存在但未在 memory.md 登记的主题文件，补录索引或删除无价值的孤儿文件。",
-    "4. 克制修改：不要无故重写已清晰稳定的老主题文件（以免不必要地刷新其 updated 日期）。",
-    "5. 工具会自动维护所有文件的日期头与 memory.md 行首日期，你无需手写 YAML frontmatter 或日期前缀。若当前记忆已整洁无需修改，直接回复「无需整理」。",
+    `Current date: ${today}. Run the routine nightly personal-memory tidy (personal long-term memory directory only).`,
+    "Tidy procedure and principles:",
+    "1. First use the memory tool's view on the top-level directory `.` and category subdirectories, cross-checking against the memory.md index loaded above and related topic files.",
+    "2. Compact and merge memory.md: fold near-duplicate or same-topic scattered lines together, keeping one entry per line, newest first; move longer content that needs context into category subdirectories <category>/<topic>.md, leaving a concise relative link entry in memory.md ([topic](category/file.md) — when to consult it).",
+    "3. Clear expired information: remove clearly expired temporary items with no long-term value and fix broken links; for topic files that exist in directories but are missing from memory.md, add index entries or delete worthless orphan files.",
+    "4. Be restrained: do not rewrite clear, stable older topic files without reason (to avoid needlessly refreshing their updated dates).",
+    "5. The tooling automatically maintains date headers and memory.md line dates; never hand-write YAML frontmatter or date prefixes. If the memories are already tidy, simply reply NO_TIDY_NEEDED.",
   ].join("\n");
 }
 

@@ -38,19 +38,19 @@ export function PluginPermissionPanel(props: {
         <View testID="plugin-permission-panel" class="flex-row items-center gap-4">
           <QrCodeCanvas value={props.request?.url ?? ""} size={132}
             description={props.request?.description[props.locale]} copyValue={props.request?.copyText[props.locale]}
-            testID="plugin-permission-qr" label={english() ? "Scan with your phone" : "用常用手机扫码"}
+            testID="plugin-permission-qr" label={english() ? "Scan with your phone" : "Scan with your phone"}
             locale={props.locale} onNotify={message => error.set(message)} />
           <View class="flex-1 min-w-0 gap-2">
             <Text class="text-foreground text-sm">{props.request?.description[props.locale]}</Text>
             <If when={Boolean(props.request?.scopes.length)}>
-              <DeckDisclosure title={english() ? "Requested scopes" : "所需权限"} summary={String(props.request?.scopes.length ?? 0)}>
+              <DeckDisclosure title={english() ? "Requested scopes" : "Requested scopes"} summary={String(props.request?.scopes.length ?? 0)}>
                 <Text class="text-muted-foreground text-xs font-mono">{props.request?.scopes.join(" · ")}</Text>
               </DeckDisclosure>
             </If>
             <ActionButton compact kind="primary" testID="plugin-permission-copy"
-              label={copied() ? (english() ? "Copied" : "已复制") : admin()
-                ? (english() ? "Copy for administrator" : "复制给管理员")
-                : (english() ? "Copy authorization link" : "复制授权链接")}
+              label={copied() ? (english() ? "Copied" : "Copied") : admin()
+                ? (english() ? "Copy for administrator" : "Copy for administrator")
+                : (english() ? "Copy authorization link" : "Copy authorization link")}
               onPress={() => void copy()} />
             <If when={Boolean(error())}><Text class="text-destructive text-xs">{error()}</Text></If>
           </View>

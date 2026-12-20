@@ -31,34 +31,34 @@ const CONTROL_LOOI_BODY_SCHEMA: VoiceToolSchema = {
   type: "function",
   name: "control_looi_body",
   description:
-    "仅控制 LOOI 机器人蓝牙底座本身：头部俯仰（head_up/head_center/head_down/head_set）、底盘移动或停下（forward/backward/turn_left/turn_right/move/stop，stop 仅停底座运动，取消后台任务用 manage_agent_task）、底座自带补光灯（light_on/light_off/light_set，不控家居灯具）及读取电量（read_power）。",
+    "Control only the LOOI robot Bluetooth dock itself: head pitch (head_up/head_center/head_down/head_set), driving or stopping (forward/backward/turn_left/turn_right/move/stop; stop halts only dock motion — use manage_agent_task to cancel background tasks), the built-in fill light (light_on/light_off/light_set; does not control home lamps), and battery reads (read_power).",
   parameters: {
     type: "object",
     properties: {
       action: {
         type: "string",
         enum: [...VALID_BODY_ACTIONS],
-        description: "底座动作枚举值，如 head_up、head_set、move、light_set、read_power 或 stop。",
+        description: "Dock action enum, e.g. head_up, head_set, move, light_set, read_power or stop.",
       },
       duration_ms: {
         type: "string",
-        description: "移动脉冲时长（50..1200 毫秒整数字符串）",
+        description: "Movement pulse duration (integer string, 50..1200 ms)",
       },
       head_degrees: {
         type: "string",
-        description: "头部俯仰角度（25=低头..55=平视..85=抬头，配合 head_set）",
+        description: "Head pitch angle (25=down..55=level..85=up, with head_set)",
       },
       brightness: {
         type: "string",
-        description: "底座补光灯亮度（0..255，配合 light_set 或 light_on）",
+        description: "Dock fill-light brightness (0..255, with light_set or light_on)",
       },
       speed: {
         type: "string",
-        description: "直行速度（-127..127，正数前进负数后退，配合 move）",
+        description: "Straight-line speed (-127..127, positive forward, negative backward, with move)",
       },
       turn: {
         type: "string",
-        description: "转向角速度（-127..127，正数左转负数右转，配合 move）",
+        description: "Turn rate (-127..127, positive left, negative right, with move)",
       },
     },
     required: ["action"],

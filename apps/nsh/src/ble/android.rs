@@ -52,7 +52,7 @@ pub(super) fn start_scan(_shared: &SharedBle) -> Result<(), String> {
     if ok {
         Ok(())
     } else {
-        Err("无法启动蓝牙扫描，请检查蓝牙与权限".into())
+        Err("Cannot start Bluetooth scan; check Bluetooth and permissions".into())
     }
 }
 
@@ -77,7 +77,7 @@ pub(super) fn connect(_shared: &SharedBle, generation: u64, device_id: &str) -> 
     if ok {
         Ok(())
     } else {
-        Err("无法连接到指定 LOOI 底座".into())
+        Err("Cannot connect to the selected LOOI dock".into())
     }
 }
 
@@ -102,7 +102,7 @@ pub(super) fn subscribe(generation: u64, characteristic_uuid: &str) -> Result<()
     if ok {
         Ok(())
     } else {
-        Err("底座通知订阅失败".into())
+        Err("Dock notification subscription failed".into())
     }
 }
 
@@ -131,7 +131,7 @@ pub(super) fn write(
     if ok {
         Ok(())
     } else {
-        Err("蓝牙特征值写入失败".into())
+        Err("Bluetooth characteristic write failed".into())
     }
 }
 
@@ -149,7 +149,7 @@ pub(super) fn read(generation: u64, characteristic_uuid: &str) -> Result<(), Str
     if ok {
         Ok(())
     } else {
-        Err("蓝牙特征值读取失败".into())
+        Err("Bluetooth characteristic read failed".into())
     }
 }
 
@@ -166,7 +166,7 @@ pub extern "system" fn Java_com_superlooi_nsh_LooiBleBridge_onScanError(
         if state.state == "scanning" {
             state.state = "error";
             let generation = state.generation;
-            state.on_error(generation, &format!("蓝牙扫描失败（错误码 {error_code}）"));
+            state.on_error(generation, &format!("Bluetooth scan failed (error code {error_code})"));
         }
     }
 }

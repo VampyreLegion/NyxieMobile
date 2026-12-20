@@ -125,7 +125,7 @@ export function buildWorkItemAdvancePrompt(
   const lines = [
     isEn
       ? `Please advance work item [${item.id}]: ${item.title} (current state: ${item.state}).`
-      : `请推进任务清单 [${item.id}]：${item.title}（当前状态：${item.state}）。`,
+      : `Please advance the work item [${item.id}]：${item.title} (current state: ${item.state}）。`,
   ];
   if (cloudThreads.length > 0) {
     const joined = cloudThreads
@@ -134,7 +134,7 @@ export function buildWorkItemAdvancePrompt(
     lines.push(
       isEn
         ? `Linked sessions: ${joined}. Prefer resuming via threadId rather than starting duplicate threads.`
-        : `已关联会话：${joined}。如需继续执行请优先使用 threadId 续聊，勿重复新建。`,
+        : `Linked session: ${joined}。To continue, resume via threadId; do not create duplicates.`,
     );
   }
   if (remaining.length > 0) {
@@ -142,21 +142,21 @@ export function buildWorkItemAdvancePrompt(
     lines.push(
       isEn
         ? `Remaining acceptance criteria: ${criteriaJoined}`
-        : `尚未完成的验收标准：${criteriaJoined}`,
+        : `Acceptance criteria not yet met: ${criteriaJoined}`,
     );
   }
   if (item.blocker) {
-    lines.push(isEn ? `Previous blocker: ${item.blocker}` : `先前阻塞项：${item.blocker}`);
+    lines.push(isEn ? `Previous blocker: ${item.blocker}` : `Previous blocker: ${item.blocker}`);
   }
   const instruction = userInstruction?.trim();
   lines.push(
     instruction
       ? isEn
         ? `Additional user guidance: ${instruction}`
-        : `用户补充指令：${instruction}`
+        : `User's additional instruction: ${instruction}`
       : isEn
         ? "Advance this work item toward completion and update its state, criteria, linked sessions, and activity log via manage_work_item."
-        : "请检查当前进展并继续推进，完成后使用 manage_work_item 同步最新状态、勾选已达成的标准并记录活动摘要。",
+        : "Advance this work item toward completion and update its state, criteria, linked sessions, and activity log via manage_work_item.",
   );
   return lines.join("\n");
 }

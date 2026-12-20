@@ -18,12 +18,12 @@ import {
 
 const parameters = obj({
   command: oneOf(["view", "create", "insert", "str_replace", "delete"]),
-  path: str({ description: "相对于记忆目录的 Markdown 路径；传 . 列出顶层目录。" }),
-  file_text: opt(str({ description: "create 的文件正文（无需手写 YAML 时间头）。" })),
-  insert_line: opt(int({ minimum: 0, description: "insert 在正文第几行之后插入；0 表示插在正文最前。" })),
-  insert_text: opt(str({ description: "insert 的文本（memory.md 会自动附加当天日期）。" })),
-  old_str: opt(str({ description: "str_replace 的原文，须在正文区恰好匹配一次。" })),
-  new_str: opt(str({ description: "str_replace 的替换文本，省略或留空则移除原文。" })),
+  path: str({ description: "Markdown path relative to the memory directory; pass . to list top-level entries." }),
+  file_text: opt(str({ description: "File body for create (no hand-written YAML header)." })),
+  insert_line: opt(int({ minimum: 0, description: "Insert after body line N for insert; 0 means the very top." })),
+  insert_text: opt(str({ description: "Text to insert (today's date is appended automatically for memory.md)." })),
+  old_str: opt(str({ description: "Exact original text for str_replace; must match exactly once in the body." })),
+  new_str: opt(str({ description: "Replacement text for str_replace; omit or empty removes the original." })),
 });
 
 function invalid(reason: string): never {
@@ -50,7 +50,7 @@ function insertBodyLines(body: string, insertLine: number | undefined, insertTex
     insertLine > lines.length ||
     insertText === undefined
   ) {
-    invalid(`insert 需要 insert_text 和 0 至 ${lines.length} 的非负整数 insert_line`);
+    invalid(`insert requires insert_text and an insert_line integer between 0 and ${lines.length} inclusive`);
   }
   const inserted = insertText.replace(/\r\n/g, "\n").split("\n");
   lines.splice(insertLine, 0, ...inserted);
@@ -59,10 +59,10 @@ function insertBodyLines(body: string, insertLine: number | undefined, insertTex
 
 function replaceUniqueInBody(body: string, oldRaw: string | undefined): { start: number; old: string } {
   const old = oldRaw?.replace(/\r\n/g, "\n");
-  if (!old) invalid("str_replace 需要非空 old_str");
+  if (!old) invalid("str_replace requires a non-empty old_str");
   const start = body.indexOf(old);
-  if (start < 0) invalid("未找到 old_str，请重新查看原文");
-  if (body.lastIndexOf(old) !== start) invalid("old_str 匹配多处，请补充相邻原文");
+  if (start < 0) invalid("old_str not found; view the file again");
+  if (body.lastIndexOf(old) !== start) invalid("old_str matched multiple places; include more surrounding context");
   return { start, old };
 }
 
@@ -135,10 +135,10 @@ export function createMemoryTool(
 
   return {
     name: "memory",
-    label: "个人记忆",
+    label: "Personal memory",
     description:
-      "查阅或维护个人 Markdown 记忆（时间头与行首日期由工具自动维护，无需手写）。" +
-      "view 查看目录或文件；create 新建主题；insert 插入条目；str_replace 更新唯一原文；delete 删除单个主题文件。",
+      "Read or maintain personal Markdown memory (timestamps and leading dates maintained automatically)." +
+      "view lists a directory or file; create makes a new topic; insert adds a line; str_replace updates unique text; delete removes one topic file.",
     parameters,
     executionMode: "sequential",
     execute: async (_id, input) => {
@@ -146,10 +146,10 @@ export function createMemoryTool(
       try {
         const target = memoryPath(root, input.path);
         const today = formatLocalDate(now());
-        let text = `${command} ${input.path} 完成`;
+        let text = `${command} ${input.path} completed`;
 
         if (command === "view" && input.path === "." && !fs.existsSync(target)) {
-          text = "（空目录）";
+          text = "(empty directory)";
         } else if (command === "view" && fs.statSync(target).isDirectory()) {
           text =
             fs
@@ -157,17 +157,17 @@ export function createMemoryTool(
               .filter((entry) => entry.isDirectory() || (entry.isFile() && entry.name.endsWith(".md")))
               .map((entry) => entry.name + (entry.isDirectory() ? "/" : ""))
               .sort()
-              .join("\n") || "（空目录）";
+              .join("\n") || "(empty directory)";
         } else {
-          if (!target.endsWith(".md")) invalid("记忆文件须使用 .md 扩展名");
+          if (!target.endsWith(".md")) invalid("Memory files must use the .md extension");
           const isIndex = isMemoryIndexPath(input.path);
 
           if (command === "view") {
             if (isIndex) ensureMemoryIndexFile(root, now);
             text = fs.readFileSync(target, "utf8");
           } else if (command === "create") {
-            if (isIndex) invalid("memory.md 由系统自动维护，请使用 view、insert 或 str_replace");
-            if (input.file_text === undefined) invalid("create 需要 file_text");
+            if (isIndex) invalid("memory.md is system-maintained; use view, insert or str_replace");
+            if (input.file_text === undefined) invalid("create requires file_text");
             const cleanBody = stripLeadingFrontmatter(input.file_text);
             const content = formatTopicDocument({ created: today, updated: today }, cleanBody);
             fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -181,8 +181,8 @@ export function createMemoryTool(
               fs.closeSync(fd);
             }
           } else if (command === "delete") {
-            if (isIndex) invalid("请编辑总索引中的对应条目");
-            if (!fs.statSync(target).isFile()) invalid("delete 只处理单个 Markdown 文件");
+            if (isIndex) invalid("Edit the corresponding entry in the main index");
+            if (!fs.statSync(target).isFile()) invalid("delete handles a single Markdown file only");
             fs.unlinkSync(target);
           } else {
             if (isIndex) ensureMemoryIndexFile(root, now);
@@ -193,7 +193,7 @@ export function createMemoryTool(
               const { body } = parseMemoryIndex(original);
               if (command === "insert") {
                 if (input.insert_text !== undefined && !input.insert_text.trim()) {
-                  invalid("memory.md 的 insert_text 不能为空");
+                  invalid("insert_text for memory.md cannot be empty");
                 }
                 const lines = insertBodyLines(body, input.insert_line, input.insert_text);
                 const insertedLines = input.insert_text!.replace(/\r\n/g, "\n").split("\n").length;

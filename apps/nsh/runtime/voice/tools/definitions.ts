@@ -1,6 +1,10 @@
 import type { PluginVoiceTool } from "../../plugins/contracts.js";
 import { composeTimeoutSignal } from "../timeout.js";
 import { createControlLooiBody } from "./control-looi-body.js";
+import { createSetNyxieMode } from "./set-nyxie-mode.js";
+import { createStartWorkout } from "./start-workout.js";
+import { createNyxieSenses } from "./nyxie-senses.js";
+import { createPlayNyxieGame } from "./play-nyxie-game.js";
 import { createSetLooiExpression } from "./expression.js";
 import { createVoiceHomeTools } from "./home.js";
 import { createManageAgentTask } from "./manage-agent-task.js";
@@ -331,6 +335,10 @@ export function createVoiceToolDefinitions(
     );
   }
   if (host.controlBody) push(createControlLooiBody(host));
+  if (host.setNyxieMode) push(createSetNyxieMode(host));
+  if (host.playNyxieGame) push(createPlayNyxieGame(host));
+  if (host.startWorkout) push(createStartWorkout(host));
+  if (host.nyxieSenses) push(createNyxieSenses(host));
   if (host.home) {
     for (const toolDef of createVoiceHomeTools(
       host.home.runtime,
