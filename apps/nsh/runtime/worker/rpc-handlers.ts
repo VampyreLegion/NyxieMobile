@@ -60,6 +60,27 @@ export async function dispatchWorkerRpc(
 
     // ── Agent / Tasks ───────────────────────────────────────────────────
     case "agent.run": {
+      const promptText = String(params.prompt ?? "");
+      // Local-first reflex brain (Legion 2026-12-21): answer on-device via Apple
+      // Foundation Models when available. Requests that need files, the smart
+      // home, the robot, live info or long-term memory return ESCALATE and are
+      // handled by the Hermes brain (Nyx) below, as is any AFM failure.
+      try {
+        const afmAvail = await server.afmHost.availability();
+        if (afmAvail.available) {
+          const localReply = await server.afmHost.ask(
+            promptText,
+            "You are Nyxie, the cheerful companion of a small robot named Looi, chatting on the user's iPhone. Keep replies to one or two spoken sentences. Always answer in the same language the user writes in; when no language is evident, answer in English. If the request needs files, the smart home, the robot body, live information, or your long-term memory, reply starting with the single word ESCALATE.",
+          );
+          if (localReply && !localReply.trimStart().startsWith("ESCALATE")) {
+            const localTaskId = `afm_${Date.now()}`;
+            server.pushTasksActivity(true);
+            return { taskId: localTaskId, answer: localReply, localBrain: true };
+          }
+        }
+      } catch {
+        // AFM failed or drifted: fall through to the Hermes brain.
+      }
       const result = await runtime.agent.run(
         String(params.prompt ?? ""),
         action(),
