@@ -530,9 +530,10 @@ export class AgentRuntime {
     const taskId = `task_${randomUUID()}`;
     // Each voice-delegated background task runs in its own isolated JSONL session so
     // multiple delegated tasks can execute in parallel without colliding on one transcript.
-    const sessionId = isVoiceMode
-      ? `voice_task_${randomUUID()}`
-      : this.conversationId;
+    // One Nyxie chat window (fixlist #8): voice turns share the persisted
+    // conversationId so every iPhone conversation lands in the SAME Hermes chat.
+    // Parallel background delegations already run in their own plugin_ sessions.
+    const sessionId = this.conversationId;
     if (isVoiceMode) {
       this.voiceConversation.begin();
       this.activeVoiceTaskIds.add(taskId);

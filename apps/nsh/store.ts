@@ -196,7 +196,7 @@ const DEFAULT_CASCADED_CONFIG_SNAPSHOT: CascadedVoiceConfigurationSnapshot = {
   hasCloudAsrApiKey: false,
   cloudAsrModel: "",
   llmOverride: null,
-  ttsSource: "auto",
+  ttsSource: "system", // Legion 2026-12-21: Apple on-device voice = fastest + offline; custom server stays configured for switch-back
   ttsVoiceId: "",
   ttsCustomBaseUrl: "",
   hasTtsCustomApiKey: false,

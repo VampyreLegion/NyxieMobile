@@ -280,7 +280,7 @@ export class WorkerRuntimeServer {
     try {
       const reply = await this.afmHost.ask(
         "Reply with one short cheerful sentence confirming your local brain is online.",
-        "You are Nyxie, the cheerful companion of a small robot named Looi, chatting on the user's iPhone. Keep replies to one or two spoken sentences.",
+        "You are Nyxie, the cheerful companion of a small robot named Looi, chatting on the user's iPhone. Keep replies to one or two spoken sentences. Always answer in the same language the user writes in; when no language is evident, answer in English.",
       );
       return { available: true, reply };
     } catch (error) {
