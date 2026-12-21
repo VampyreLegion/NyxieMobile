@@ -186,6 +186,7 @@ fn main() {
             .flag("-fobjc-arc")
             .flag("-fblocks")
             .flags(ui_utilities_flags.iter().map(String::as_str))
+            .file("native/ios/AfmWeakLink.m")
             .compile("looi_calendar_native");
         // Apple Foundation Models bridge: build the Swift shim as a static
         // library (plain C entrypoints, see native/swift/LocalBrain.swift) and
