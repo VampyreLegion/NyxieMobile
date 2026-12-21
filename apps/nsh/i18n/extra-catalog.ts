@@ -1212,6 +1212,9 @@ export const extraEn: Record<keyof typeof extraZh, string> = {
   cascadedAsrCloudMissingHint: "Enter a Cloud ASR API key to start calls",
   cascadedAsrNeedModelOrCloudPrompt: "Local ASR requires SenseVoiceSmall INT8 (~241 MB), or configure a Cloud ASR key to start immediately",
   cascadedAsrSwitchToCloud: "Use Cloud ASR",
+  voiceCascadedInterruptibleTitle: "Interruptible chat",
+  voiceCascadedInterruptibleHint:
+    "Let you talk over her mid-sentence. Turn off near a TV or in a noisy room — she'll finish every sentence and then listen. The mic stays live; muting is never needed to protect a reply.",
   cascadedAsrSaveSettings: "Save ASR settings",
   cascadedAsrSavedToast: "Recognition settings saved",
   cascadedLlmSection: "Conversation model",

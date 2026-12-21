@@ -25,6 +25,7 @@ export interface CascadedVoiceConfig {
   ttsCustomModel: string;
   pausePreset: CascadedPausePreset;
   streamingSubtitleEnabled: boolean;
+  interruptibleChatEnabled: boolean;
 }
 
 export interface CascadedVoiceConfigurationSnapshot {
@@ -42,6 +43,7 @@ export interface CascadedVoiceConfigurationSnapshot {
   ttsCustomModel: string;
   pausePreset: CascadedPausePreset;
   streamingSubtitleEnabled: boolean;
+  interruptibleChatEnabled: boolean;
 }
 
 export interface VoiceConfigurationSnapshot {
@@ -78,6 +80,7 @@ function defaultCascadedConfig(): CascadedVoiceConfig {
     ttsCustomModel: "",
     pausePreset: "patient",
     streamingSubtitleEnabled: false,
+    interruptibleChatEnabled: true,
   };
 }
 
@@ -152,6 +155,10 @@ function normalizePersistedCascadedConfig(raw: unknown): CascadedVoiceConfig {
       ? (r.pausePreset as CascadedPausePreset)
       : defaults.pausePreset,
     streamingSubtitleEnabled: Boolean(r.streamingSubtitleEnabled),
+    interruptibleChatEnabled:
+      r.interruptibleChatEnabled === undefined
+        ? defaults.interruptibleChatEnabled
+        : Boolean(r.interruptibleChatEnabled),
   };
 }
 
@@ -278,6 +285,7 @@ export class VoiceCredentialStore {
       ttsCustomModel: this.cascadedState.ttsCustomModel,
       pausePreset: this.cascadedState.pausePreset,
       streamingSubtitleEnabled: this.cascadedState.streamingSubtitleEnabled,
+      interruptibleChatEnabled: this.cascadedState.interruptibleChatEnabled,
     };
   }
 
@@ -383,6 +391,12 @@ export class VoiceCredentialStore {
         throw new Error("Invalid streamingSubtitleEnabled: expected boolean");
       }
       next.streamingSubtitleEnabled = patch.streamingSubtitleEnabled;
+    }
+    if (patch.interruptibleChatEnabled !== undefined) {
+      if (typeof patch.interruptibleChatEnabled !== "boolean") {
+        throw new Error("Invalid interruptibleChatEnabled: expected boolean");
+      }
+      next.interruptibleChatEnabled = patch.interruptibleChatEnabled;
     }
 
     const writesSecret = patch.cloudAsrApiKey !== undefined || patch.ttsCustomApiKey !== undefined;

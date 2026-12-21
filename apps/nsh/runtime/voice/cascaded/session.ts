@@ -499,6 +499,10 @@ export class CascadedVoiceSession implements VoiceSession {
           if (!this.isAudiblePlaybackActive()) {
             this.options.onUserSpeechStarted?.({ interruptedSpeaking: false });
           }
+          if (this.config.interruptibleChatEnabled === false) {
+            this.preemptive.cancel();
+            return;
+          }
           this.bargeIn.onSpeechStart(this.activeTurn?.turnId ?? "", this.activeTurn ? this.activeTurn.canDuck : this.tts.canDuck);
         }
         return;
@@ -781,6 +785,13 @@ export class CascadedVoiceSession implements VoiceSession {
       turnSpan?.end({ "langfuse.observation.output": text });
       this.userTranscript = text; this.publish({ userTranscript: text });
       this.silenceSince = Date.now(); this.resumeWaiting();
+      return;
+    }
+    if (this.config.interruptibleChatEnabled === false && this.isAudiblePlaybackActive()) {
+      this.preemptive.cancel();
+      this.userTranscript = text.slice(-1024);
+      this.publish({ userTranscript: this.userTranscript });
+      this.resumeWaiting();
       return;
     }
     const decision = this.bargeIn.classifyTranscribedUtterance(snapshot, text, event.durationMs, Boolean(this.activeTurn));

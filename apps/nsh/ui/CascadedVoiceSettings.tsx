@@ -360,6 +360,20 @@ export function CascadedVoiceSettings(props: {
         <Text class="text-muted-foreground text-xs">{t("voiceCascadedStreamingHint")}</Text>
       </View>
 
+      {/* Interruptible Chat (noise guard: turn off near a TV — the robot finishes its sentence) */}
+      <View class="rounded-xl border border-border bg-background p-3 gap-1">
+        <View class="min-h-9 flex-row items-center justify-between gap-3">
+          <Text class="text-foreground text-xs font-semibold flex-1">{t("voiceCascadedInterruptibleTitle")}</Text>
+          <ToggleSwitch
+            testID="cascaded-interruptible-chat-toggle"
+            accessibilityLabel={t("voiceCascadedInterruptibleTitle")}
+            checked={cfg().interruptibleChatEnabled}
+            onChange={(checked) => void patchConfig({ interruptibleChatEnabled: checked })}
+          />
+        </View>
+        <Text class="text-muted-foreground text-xs">{t("voiceCascadedInterruptibleHint")}</Text>
+      </View>
+
       {/* Progressive Disclosure: Advanced Parameters */}
       <View class="gap-2">
         <View class="flex-row">
