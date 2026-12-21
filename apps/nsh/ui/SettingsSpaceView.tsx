@@ -308,6 +308,27 @@ export function SettingsSpaceView(props: {
     </DeckSection>
   );
 
+  const renderLocalBrainCard = () => (
+    <DeckSection testID="settings-local-brain-card" title={t("afmTest")}>
+      <View class="gap-1.5">
+        <Button
+          testID="settings-run-afm-test"
+          accessibilityLabel={t("afmTestSummary")}
+          onPress={() => props.store.runAfmTest()}
+          class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80"
+        >
+          <Text class="text-foreground text-sm font-semibold">{t("afmTest")}</Text>
+          <Text class="text-muted-foreground text-xs">{t("afmTestSummary")}</Text>
+        </Button>
+        <If when={props.store.afmTestResult() != null}>
+          <Text testID="settings-afm-result" class="text-muted-foreground text-xs">
+            {props.store.afmTestResult()}
+          </Text>
+        </If>
+      </View>
+    </DeckSection>
+  );
+
   return (
     <View class="flex-1 flex-row gap-3.5 min-h-0">
       <View class="flex-1 min-w-0 min-h-0">
@@ -319,7 +340,7 @@ export function SettingsSpaceView(props: {
             <Text class="text-foreground text-sm font-bold">Nyxie</Text>
             <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
               {/* keep in sync with nsh.json version+build */}
-              v1.3.0 · build 2026122006 · Nyx Studios local build — automatic updates are disabled
+              v1.3.1 · build 2026122107 · Nyx Studios local build — automatic updates are disabled
             </Text>
           </View>
         </Scroll>
@@ -328,6 +349,7 @@ export function SettingsSpaceView(props: {
         <Scroll class="flex-1 min-h-0" contentClass="gap-3 pb-3">
           {renderTaskApprovalCard()}
           {renderIntelligenceCard()}
+          {renderLocalBrainCard()}
         </Scroll>
       </View>
     </View>
