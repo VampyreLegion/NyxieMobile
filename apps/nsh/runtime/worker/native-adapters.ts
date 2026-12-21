@@ -206,6 +206,7 @@ export function createWorkerVoiceAudio(): VoiceAudioPort {
       callSync<void>("audio", "startModelDownload", { requestJson }),
     pollModelDownload: (modelId: string) =>
       callSync<string>("audio", "pollModelDownload", { modelId }),
+    filesDir: () => callSync<string>("audio", "modelFilesDir"),
     cancelModelDownload: (modelId: string) =>
       callSync<void>("audio", "cancelModelDownload", { modelId }),
     inspectModelDir: (requestJson: string) =>
@@ -331,6 +332,38 @@ export function createWorkerAfmHost() {
       callAsync<string>("afm", "ask", { prompt, instructions }),
     reset: () => callAsync<void>("afm", "reset"),
   };
+}
+
+export function createWorkerQwenLmHost() {
+  return {
+    isAvailable: () => callSync<boolean>("localLm", "isAvailable"),
+    status: () => callAsync<{ available?: boolean; loaded?: boolean }>("localLm", "status"),
+    load: (path: string, nCtx?: number, gpuLayers?: number) =>
+      callAsync<{ loaded: boolean; path: string }>("localLm", "load", {
+        path,
+        ...(nCtx !== undefined ? { nCtx } : {}),
+        ...(gpuLayers !== undefined ? { gpuLayers } : {}),
+      }),
+    chat: (
+      messages: readonly { role: string; content: string }[],
+      maxTokens?: number,
+      temperature?: number,
+    ) =>
+      callAsync<{ text: string; ms: number; tokPerSec: number }>("localLm", "chat", {
+        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        ...(maxTokens !== undefined ? { maxTokens } : {}),
+        ...(temperature !== undefined ? { temperature } : {}),
+      }),
+    unload: () => callAsync<void>("localLm", "unload"),
+  };
+}
+
+let sharedWorkerQwenLmHost: ReturnType<typeof createWorkerQwenLmHost> | undefined;
+
+/** Process-wide Qwen3 engine handle (voice, cards, agent share one GGUF instance). */
+export function getSharedWorkerQwenLmHost() {
+  if (!sharedWorkerQwenLmHost) sharedWorkerQwenLmHost = createWorkerQwenLmHost();
+  return sharedWorkerQwenLmHost;
 }
 
 export function createWorkerLaunchHost() {

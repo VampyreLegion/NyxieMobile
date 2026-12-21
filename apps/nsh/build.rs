@@ -222,6 +222,41 @@ fn main() {
         assert!(afm_status.success(), "swiftc failed to build libafm_bridge.a");
         println!("cargo:rustc-link-search=native={afm_out_dir}");
         println!("cargo:rustc-link-lib=static=afm_bridge");
+        // Qwen3 GGUF engine (Stage 1): llama.cpp framework prebuilt on Euterpe;
+        // C bridge compiles here. Override path with LLAMA_XCFRAMEWORK env.
+        println!("cargo:rerun-if-changed=native/ios/LlamaBridge.c");
+        // llama.cpp STATIC libs from the iphoneos-arm64 cmake build (Euterpe).
+        // Override root with LLAMA_STATIC_DIR. Static link = no dylib embedding.
+        let llama_root = std::env::var("LLAMA_STATIC_DIR")
+            .unwrap_or_else(|_| "/Users/stevepetry/llama.cpp".to_string());
+        let llama_lib_dirs: &[&str] = &[
+            &format!("{llama_root}/build-ios-device/src/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/tools/mtmd/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/ggml/src/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/ggml/src/ggml-metal/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/ggml/src/ggml-blas/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/vendor/hash/Release-iphoneos"),
+            &format!("{llama_root}/build-ios-device/vendor/wuffs/Release-iphoneos"),
+        ];
+        cc::Build::new()
+            .file("native/ios/LlamaBridge.c")
+            .include(format!("{llama_root}/include"))
+            .include(format!("{llama_root}/ggml/include"))
+            .compile("looi_llama_bridge");
+        for dir in llama_lib_dirs {
+            println!("cargo:rustc-link-search=native={dir}");
+        }
+        // order: consumers before providers
+        for lib in ["llama", "mtmd", "ggml", "ggml-blas", "ggml-metal", "ggml-cpu", "ggml-base", "vendor-hash", "vendor-wuffs"] {
+            println!("cargo:rustc-link-lib=static={lib}");
+        }
+        println!("cargo:rustc-link-lib=c++");
+        println!("cargo:rustc-link-lib=framework=Metal");
+        println!("cargo:rustc-link-lib=framework=MetalKit");
+        println!("cargo:rustc-link-lib=framework=Accelerate");
+        println!("cargo:rustc-link-lib=framework=CoreGraphics");
+        println!("cargo:rustc-link-lib=framework=CoreVideo");
+        println!("cargo:rustc-link-lib=framework=CoreMedia");
         // FoundationModels itself is auto-linked (weakly) by the Swift object's
         // linker pragmas — do NOT force -framework here or iOS < 26 cannot launch.
         // The shim targets iOS 26 natively: Xcode 26's SDK ships no

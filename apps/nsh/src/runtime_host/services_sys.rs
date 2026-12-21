@@ -58,6 +58,10 @@ impl SysServices {
             "schedule" => self.call_schedule_sync(method, args),
             "calendar" => self.call_calendar_sync(method, args),
             "afm" => Ok(json!(crate::local_brain::is_available_sync())),
+            "localLm" => match method {
+                "isAvailable" => Ok(json!(crate::qwen_lm::is_available_sync())),
+                _ => Err(format!("ERR_UNKNOWN_METHOD: localLm.{method}")),
+            },
             "launch" => self.call_launch_sync(method, args),
             "update" => self.call_update_sync(method, args),
             "lan_room" => self.call_lan_room_sync(method, args),
@@ -116,6 +120,35 @@ impl SysServices {
                     Ok(Value::Null)
                 }
                 _ => Err(format!("ERR_UNKNOWN_METHOD: afm.{method}")),
+            },
+            "localLm" => match method.as_str() {
+                "status" => Ok(crate::qwen_lm::status().await?),
+                "load" => {
+                    let path = str_arg(&args, "path")?;
+                    let n_ctx = args.get("nCtx").and_then(|v| v.as_i64()).map(|v| v as i32);
+                    let gpu_layers = args.get("gpuLayers").and_then(|v| v.as_i64()).map(|v| v as i32);
+                    Ok(crate::qwen_lm::load(path, n_ctx, gpu_layers).await?)
+                }
+                "chat" => {
+                    let raw = args.get("messages").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                    let messages: Vec<(String, String)> = raw
+                        .iter()
+                        .map(|m| {
+                            (
+                                m.get("role").and_then(|v| v.as_str()).unwrap_or("user").to_owned(),
+                                m.get("content").and_then(|v| v.as_str()).unwrap_or("").to_owned(),
+                            )
+                        })
+                        .collect();
+                    let max_tokens = args.get("maxTokens").and_then(|v| v.as_i64()).map(|v| v as i32);
+                    let temperature = args.get("temperature").and_then(|v| v.as_f64()).map(|v| v as f32);
+                    Ok(crate::qwen_lm::chat(messages, max_tokens, temperature).await?)
+                }
+                "unload" => {
+                    crate::qwen_lm::unload().await?;
+                    Ok(Value::Null)
+                }
+                _ => Err(format!("ERR_UNKNOWN_METHOD: localLm.{method}")),
             },
             "update" => match method.as_str() {
                 "openInstallPermissionSettings" => Ok(json!(

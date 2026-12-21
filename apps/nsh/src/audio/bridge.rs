@@ -563,6 +563,10 @@ impl VoiceAudio {
     }
 
     /// Start streaming model download in the background with disk preflight, Range resume, and SHA-256 verification.
+    pub fn model_files_dir(&self) -> String {
+        self.downloader.files_dir().to_string_lossy().into_owned()
+    }
+
     pub fn start_model_download(&mut self, request_json: String) -> Result<(), String> {
         self.downloader.start_model_download(&request_json)
     }

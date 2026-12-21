@@ -34,6 +34,7 @@ import {
   createWorkerDeviceCameraHost,
   createWorkerDeviceMotionHost,
   createWorkerAfmHost, getSharedWorkerAfmHost,
+  getSharedWorkerQwenLmHost,
   createWorkerEmbodiedWebRtcHost,
   createWorkerLaunchHost,
   createWorkerLanRoomHost,
@@ -87,6 +88,7 @@ export class WorkerRuntimeServer {
   readonly calendarHost = createWorkerCalendarHost();
   readonly launchHost = createWorkerLaunchHost();
   readonly afmHost = getSharedWorkerAfmHost();
+  readonly qwenLmHost = getSharedWorkerQwenLmHost();
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
   readonly locationHost = createWorkerLocationHost();
   readonly wellnessHost = createWorkerWellnessHost();
@@ -285,6 +287,60 @@ export class WorkerRuntimeServer {
       return { available: true, reply };
     } catch (error) {
       return { available: true, reason: String(error) };
+    }
+  }
+
+
+  async qwenStatusImpl(): Promise<{ available: boolean; loaded: boolean }> {
+    try {
+      const st = await this.qwenLmHost.status();
+      return { available: st.available === true, loaded: st.loaded === true };
+    } catch {
+      return { available: false, loaded: false };
+    }
+  }
+
+  qwenBaseDirImpl(): { dir: string } {
+    return { dir: this.audio.modelFilesDir() };
+  }
+
+  async qwenDownloadImpl(): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const manifest = CASCADED_MODEL_MANIFESTS.qwen3vl;
+      const baseDir = this.audio.modelFilesDir();
+      const signal = AbortSignal.timeout(10 * 60 * 60 * 1000);
+      await runNativeModelDownload(this.audio, "qwen3vl", manifest, baseDir, signal, undefined, (t: string) => t);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: String(error) };
+    }
+  }
+
+  async qwenEnsureLoadedImpl(): Promise<{ loaded: boolean; error?: string }> {
+    try {
+      const st = await this.qwenLmHost.status();
+      if (st.loaded) {
+        return { loaded: true };
+      }
+      const dir = this.audio.modelFilesDir();
+      const path = `${dir}/Qwen3VL-4B-Instruct-Q4_K_M.gguf`;
+      await this.qwenLmHost.load(path);
+      return { loaded: true };
+    } catch (error) {
+      return { loaded: false, error: String(error) };
+    }
+  }
+
+  async qwenTestImpl(params?: { prompt?: string }): Promise<{ ok: boolean; text?: string; tokPerSec?: number; error?: string }> {
+    const prompt =
+      params && typeof params.prompt === "string" && params.prompt.trim().length > 0
+        ? params.prompt
+        : "Reply with one short cheerful sentence confirming your local brain is online.";
+    try {
+      const res = await this.qwenLmHost.chat([{ role: "user", content: prompt }], 120, 0.7);
+      return { ok: true, text: res.text, tokPerSec: res.tokPerSec };
+    } catch (error) {
+      return { ok: false, error: String(error) };
     }
   }
 

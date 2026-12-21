@@ -7,7 +7,7 @@ import {
 import type { LangfuseTracer, TraceContext, VoiceConversationMessage } from "@super-looi/runtime/telemetry";
 import { cascadedLlmGenerationAttributes } from "./trace.js";
 import type { LlmModelManager } from "../../agent/models.js";
-import { getSharedWorkerAfmHost } from "../../worker/native-adapters.js";
+import { getSharedWorkerAfmHost, getSharedWorkerQwenLmHost } from "../../worker/native-adapters.js";
 import type { Vault } from "../../vault.js";
 import type { CascadedLlmOverride } from "../credentials.js";
 import { voiceInstructions } from "../prompts.js";
@@ -525,6 +525,40 @@ export const AFM_VOICE_INSTRUCTIONS =
 export async function runCascadedLlmTurn(
   options: RunCascadedLlmTurnOptions,
 ): Promise<CascadedLlmTurnResult> {
+  // Stage 1 (Legion 2026-12-21): on-device Qwen3 GGUF is the PREFERRED voice
+  // brain. When the engine is loaded it answers the turn and the remote model
+  // is never contacted. AFM remains as the fallback until Qwen3 is downloaded.
+  try {
+    const qwen = getSharedWorkerQwenLmHost();
+    const qst = await qwen.status();
+    if (qst.available && qst.loaded) {
+      const qMsgs: { role: string; content: string }[] = [
+        {
+          role: "system",
+          content:
+            "You are Nyxie, the cheerful voice companion of a small robot named Looi. Reply with one or two short spoken sentences in plain text — no Markdown, no lists, no code. Always answer in the same language the user writes in; when no language is evident, answer in English.",
+        },
+      ];
+      for (const h of (options.history ?? []).slice(-6)) {
+        qMsgs.push({ role: h.role === "assistant" ? "assistant" : "user", content: String(h.content ?? "") });
+      }
+      qMsgs.push({ role: "user", content: options.userText });
+      const qres = await qwen.chat(qMsgs, 220, 0.7);
+      if (qres.text && qres.text.trim()) {
+        options.onTextDelta(qres.text);
+        return {
+          text: qres.text,
+          toolCallsExecuted: 0,
+          providerId: "local-qwen",
+          modelId: "qwen3vl-4b-instruct",
+          stopReason: "stop",
+        };
+      }
+    }
+  } catch {
+    // Qwen3 engine absent or not loaded: AFM reflex, then the bound model.
+  }
+
   // Local-first reflex lane (Legion 2026-12-21): try the on-device Apple Foundation
   // Models brain BEFORE the bound remote model. If it cannot help (needs tools, robot,
   // home, live info or long-term memory) it answers "ESCALATE ..." and the remote brain
@@ -547,6 +581,38 @@ export async function runCascadedLlmTurn(
     }
   } catch {
     // AFM unavailable or drifted mid-stream: the remote brain takes this turn.
+  }
+
+  // Stage 1 routing (Legion 2026-12-21): with the phone brain selected (the
+  // default), the voice lane answers locally; an un-loaded engine says so
+  // honestly instead of silently consulting Nyx Prime.
+  const brainOverride = options.llmOverride as { providerId?: string } | null | undefined;
+  const preferRemoteBrain = brainOverride != null && brainOverride.providerId !== "local-qwen";
+  if (!preferRemoteBrain) {
+    let qwenReady = false;
+    try {
+      qwenReady = (await getSharedWorkerQwenLmHost().status()).loaded === true;
+    } catch {
+      qwenReady = false;
+    }
+    if (!qwenReady) {
+      const afmReady = await getSharedWorkerAfmHost()
+        .availability()
+        .then((a) => a.available === true)
+        .catch(() => false);
+      if (!afmReady) {
+        const hint =
+          "My local brain is not loaded yet. Open Settings, tap Download Qwen3-VL-4B, then Load Qwen3 — until then I can only listen.";
+        options.onTextDelta(hint);
+        return {
+          text: hint,
+          toolCallsExecuted: 0,
+          providerId: "local-none",
+          modelId: "no-local-brain",
+          stopReason: "stop",
+        };
+      }
+    }
   }
 
   const { registry, model, secrets } = resolveRegistryAndModel(options);

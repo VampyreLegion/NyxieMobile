@@ -1,0 +1,12 @@
+/Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/ed3d2413db169d6b/out/rquickjs_sys-ed3d2413db169d6b.d: /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/lib.rs /Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/91a85d2a317e8568/out/bindings.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/ptr_64.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/common.rs
+
+/Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/ed3d2413db169d6b/out/librquickjs_sys-ed3d2413db169d6b.rlib: /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/lib.rs /Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/91a85d2a317e8568/out/bindings.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/ptr_64.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/common.rs
+
+/Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/ed3d2413db169d6b/out/librquickjs_sys-ed3d2413db169d6b.rmeta: /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/lib.rs /Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/91a85d2a317e8568/out/bindings.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/ptr_64.rs /Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/common.rs
+
+/Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/lib.rs:
+/Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/91a85d2a317e8568/out/bindings.rs:
+/Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/ptr_64.rs:
+/Users/stevepetry/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quickjs-jit-sys-0.15.1/src/inlines/common.rs:
+
+# env-dep:OUT_DIR=/Users/stevepetry/super-looi/apps/nsh/target/aarch64-apple-ios/runner/build/quickjs-jit-sys/91a85d2a317e8568/out

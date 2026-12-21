@@ -1061,6 +1061,9 @@ export function createAppStore() {
     query: string;
   } | null>(null);
   const afmTestResult = signal<string | null>(null);
+  const qwenStatusResult = signal<string | null>(null);
+  const qwenTestResult = signal<string | null>(null);
+  const qwenModelDir = signal<string>("");
   const composeRequestNonce = signal(0);
   const syncFaceVisualState = () => {
     const next = driver.getState();
@@ -2685,6 +2688,64 @@ export function createAppStore() {
     pictureOverlay: () => pictureOverlay(),
     installSuggestion: () => installSuggestion(),
     afmTestResult: () => afmTestResult(),
+    qwenStatusResult: () => qwenStatusResult(),
+    qwenTestResult: () => qwenTestResult(),
+    runQwenStatus: () => {
+      if (!alive) return;
+      if (!runtime) return;
+      qwenStatusResult.set("…");
+      void Promise.resolve(runtime.agent.qwenStatus() as unknown as Promise<{ available?: boolean; loaded?: boolean } | null>)
+        .then((snap) => {
+          if (!alive) return;
+          qwenStatusResult.set(
+            snap?.loaded ? "Qwen3 loaded — engine live on-device"
+              : snap?.available ? "Engine ready. Download Qwen3-VL-4B when you want offline brain."
+              : "Engine not available on this device",
+          );
+        })
+        .catch((error) => { if (alive) qwenStatusResult.set(`Qwen status failed: ${String(error)}`); });
+    },
+    runQwenDownload: () => {
+      if (!alive) return;
+      if (!runtime) return;
+      qwenStatusResult.set("Downloading Qwen3-VL-4B (2.9 GB) — keep the app open…");
+      void (async () => {
+        let dir = qwenModelDir();
+        if (!dir) {
+          dir = String(await (runtime.agent as unknown as { qwenBaseDir: () => Promise<string> }).qwenBaseDir());
+          qwenModelDir.set(dir);
+        }
+        return (runtime.agent as unknown as { qwenDownload: (d: string) => Promise<unknown> }).qwenDownload(dir);
+      })()
+        .then(() => { if (alive) qwenStatusResult.set("Qwen3 download requested. Progress follows…"); })
+        .catch((error) => { if (alive) qwenStatusResult.set(`Qwen download failed: ${String(error)}`); });
+    },
+    runQwenLoad: () => {
+      if (!alive) return;
+      if (!runtime) return;
+      qwenStatusResult.set("Loading Qwen3 into memory (Metal)…");
+      void (async () => {
+        let dir = qwenModelDir();
+        if (!dir) {
+          dir = String(await (runtime.agent as unknown as { qwenBaseDir: () => Promise<string> }).qwenBaseDir());
+          qwenModelDir.set(dir);
+        }
+        return (runtime.agent as unknown as { qwenEnsureLoaded: (d: string) => Promise<unknown> }).qwenEnsureLoaded(dir);
+      })()
+        .then(() => { if (alive) qwenStatusResult.set("Qwen3 loaded — engine live on-device"); })
+        .catch((error) => { if (alive) qwenStatusResult.set(`Qwen load failed: ${String(error)}`); });
+    },
+    runQwenTest: () => {
+      if (!alive) return;
+      if (!runtime) return;
+      qwenTestResult.set("…");
+      void Promise.resolve((runtime.agent as unknown as { qwenTest: (p?: string) => Promise<{ text?: string; tokPerSec?: number } | null> }).qwenTest())
+        .then((res) => {
+          if (!alive) return;
+          qwenTestResult.set(res?.text ? `Qwen3 local (${res.tokPerSec ?? "?"} tok/s): ${res.text}` : "Qwen3 returned nothing");
+        })
+        .catch((error) => { if (alive) qwenTestResult.set(`Qwen test failed: ${String(error)}`); });
+    },
     runAfmTest() {
       if (!runtime) {
         fail(new Error("@looi:runtimeLocalStorageIsNotReady"));
@@ -3280,6 +3341,15 @@ export function createAppStore() {
             }
           });
       }
+    },
+    brainMode(): "local" | "server" {
+      const lp = (cascadedConfig().llmOverride as { providerId?: string } | null | undefined)?.providerId;
+      return lp === "local-qwen" || lp == null ? "local" : "server";
+    },
+    setBrainMode(mode: "local" | "server"): void {
+      this.updateCascadedConfig({
+        llmOverride: mode === "local" ? { providerId: "local-qwen", modelId: "Qwen3VL-4B-Instruct-Q4_K_M" } : null,
+      });
     },
     cascadedConfig: () => cascadedConfig(),
     cascadedModels: () => cascadedModels(),

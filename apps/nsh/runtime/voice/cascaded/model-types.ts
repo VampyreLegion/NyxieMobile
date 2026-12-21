@@ -1,7 +1,7 @@
 import type { LangfuseTracer } from "@super-looi/runtime/telemetry";
 import type { VoiceAudioPort } from "../types.js";
 
-export type CascadedModelId = "sensevoice" | "zipformer";
+export type CascadedModelId = "sensevoice" | "zipformer" | "qwen3vl";
 export type ModelErrorStage = "model.disk_space" | "model.download" | "model.verify";
 export type ModelInstallState = "not_installed" | "partial" | "downloading" | "verifying" | "ready";
 
@@ -76,6 +76,21 @@ const zf = (filename: string, bytes: number, sha256: string): ModelAssetSpec => 
 });
 
 export const CASCADED_MODEL_MANIFESTS: Readonly<Record<CascadedModelId, ModelManifest>> = {
+  qwen3vl: {
+    modelId: "qwen3vl",
+    files: [
+      {
+        name: "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+        urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf"],
+        sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+      },
+      {
+        name: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+        urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"],
+        sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
+      },
+    ],
+  },
   sensevoice: {
     id: "sensevoice",
     label: "SenseVoiceSmall INT8",

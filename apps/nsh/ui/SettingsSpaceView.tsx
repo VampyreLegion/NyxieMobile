@@ -329,6 +329,72 @@ export function SettingsSpaceView(props: {
     </DeckSection>
   );
 
+  const renderQwenBrainCard = () => (
+    <DeckSection testID="settings-qwen-brain-card" title="Qwen3 local brain (on-device)">
+      <View class="gap-1.5">
+        <Text testID="settings-brain-mode-value" class="text-foreground text-sm font-semibold">
+          {props.store.brainMode() === "local"
+            ? "Nyxie's brain: Local AI — Qwen3 on this iPhone (offline)"
+            : "Nyxie's brain: Nyx server — Prime on the GB10"}
+        </Text>
+        <View testID="settings-brain-mode-picker" class="flex-row gap-1.5">
+          <Button
+            testID="settings-brain-mode-local"
+            accessibilityLabel="Use local AI brain on this iPhone"
+            onPress={() => props.store.setBrainMode("local")}
+            class={
+              props.store.brainMode() === "local"
+                ? "flex-1 min-h-12 rounded-xl border border-accent bg-accent/15 px-3 py-2 gap-0.5 active:opacity-80"
+                : "flex-1 min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80"
+            }
+          >
+            <Text class="text-foreground text-sm font-semibold">Local AI</Text>
+            <Text class="text-muted-foreground text-xs">Qwen3 on iPhone — offline</Text>
+          </Button>
+          <Button
+            testID="settings-brain-mode-server"
+            accessibilityLabel="Use Nyx server brain"
+            onPress={() => props.store.setBrainMode("server")}
+            class={
+              props.store.brainMode() === "server"
+                ? "flex-1 min-h-12 rounded-xl border border-accent bg-accent/15 px-3 py-2 gap-0.5 active:opacity-80"
+                : "flex-1 min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80"
+            }
+          >
+            <Text class="text-foreground text-sm font-semibold">Nyx server</Text>
+            <Text class="text-muted-foreground text-xs">Stage 3 — Prime on GB10</Text>
+          </Button>
+        </View>
+        <Button testID="settings-qwen-download" accessibilityLabel="Download Qwen3-VL-4B" onPress={() => props.store.runQwenDownload()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
+          <Text class="text-foreground text-sm font-semibold">Download Qwen3-VL-4B</Text>
+          <Text class="text-muted-foreground text-xs">2.9 GB once — the brain then lives here, offline</Text>
+        </Button>
+        <Button testID="settings-qwen-load" accessibilityLabel="Load Qwen3" onPress={() => props.store.runQwenLoad()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
+          <Text class="text-foreground text-sm font-semibold">Load Qwen3</Text>
+          <Text class="text-muted-foreground text-xs">Into memory, Metal GPU layers maxed</Text>
+        </Button>
+        <Button testID="settings-qwen-test" accessibilityLabel="Test Qwen3" onPress={() => props.store.runQwenTest()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
+          <Text class="text-foreground text-sm font-semibold">Test Qwen3</Text>
+          <Text class="text-muted-foreground text-xs">One sentence, local tokens, zero network</Text>
+        </Button>
+        <Button testID="settings-qwen-status" accessibilityLabel="Qwen3 status" onPress={() => props.store.runQwenStatus()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
+          <Text class="text-foreground text-sm font-semibold">Engine status</Text>
+          <Text class="text-muted-foreground text-xs">Ask the on-device engine how it is</Text>
+        </Button>
+        <If when={props.store.qwenStatusResult() != null}>
+          <Text testID="settings-qwen-status-result" class="text-muted-foreground text-xs">
+            {props.store.qwenStatusResult()}
+          </Text>
+        </If>
+        <If when={props.store.qwenTestResult() != null}>
+          <Text testID="settings-qwen-result" class="text-muted-foreground text-xs">
+            {props.store.qwenTestResult()}
+          </Text>
+        </If>
+      </View>
+    </DeckSection>
+  );
+
   return (
     <View class="flex-1 flex-row gap-3.5 min-h-0">
       <View class="flex-1 min-w-0 min-h-0">
@@ -340,7 +406,7 @@ export function SettingsSpaceView(props: {
             <Text class="text-foreground text-sm font-bold">Nyxie</Text>
             <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
               {/* keep in sync with nsh.json version+build */}
-              v1.3.2 · build 2026122110 · Nyx Studios local build — automatic updates are disabled
+              v1.3.4 · build 2026122114 · Nyx Studios local build — automatic updates are disabled
             </Text>
           </View>
         </Scroll>
@@ -350,6 +416,7 @@ export function SettingsSpaceView(props: {
           {renderTaskApprovalCard()}
           {renderIntelligenceCard()}
           {renderLocalBrainCard()}
+          {renderQwenBrainCard()}
         </Scroll>
       </View>
     </View>

@@ -330,6 +330,11 @@ export function createRemoteRuntimeBridge(
       },
       memoryDreamSettings: () => state.memoryDream,
       afmTest: () => client.call("agent.afmTest", {}),
+      qwenStatus: () => client.call("qwen.status", {}),
+      qwenBaseDir: () => client.call("qwen.baseDir", {}),
+      qwenDownload: (modelDir: string) => client.call("qwen.download", { modelDir }),
+      qwenEnsureLoaded: (modelDir: string) => client.call("qwen.ensureLoaded", { modelDir }),
+      qwenTest: (prompt?: string) => client.call("qwen.test", { ...(prompt ? { prompt } : {}) }),
       openAppStore: (appId: string) => client.call("agent.openAppStore", { appId }),
       petSettings: () => state.petSettings,
       setPetSettings: (patch: any, action: any) => {

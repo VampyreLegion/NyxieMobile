@@ -418,6 +418,7 @@ impl MediaServices {
                 Ok(Value::Null)
             }
             "pollModelDownload" => Ok(json!(audio.poll_model_download(str_arg(args, "modelId")?))),
+            "modelFilesDir" => Ok(json!(audio.model_files_dir())),
             "cancelModelDownload" => {
                 audio.cancel_model_download(str_arg(args, "modelId")?)?;
                 Ok(Value::Null)

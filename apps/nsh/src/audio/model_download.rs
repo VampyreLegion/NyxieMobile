@@ -79,6 +79,10 @@ impl ModelDownloadManager {
         }
     }
 
+    pub fn files_dir(&self) -> std::path::PathBuf {
+        self.node_compat_files_dir.clone()
+    }
+
     pub fn start_model_download(&self, request_json: &str) -> Result<(), String> {
         let req: DownloadManifestRequest = serde_json::from_str(request_json).map_err(|e| {
             DownloadErrorInfo::new("model.download", "ERR_INVALID_REQUEST", None, e.to_string())

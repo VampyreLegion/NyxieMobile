@@ -143,6 +143,16 @@ export async function dispatchWorkerRpc(
       return server.setPetSettings((params.patch ?? {}) as any);
     case "agent.afmTest":
       return await server.afmTestImpl();
+    case "qwen.status":
+      return await server.qwenStatusImpl();
+    case "qwen.baseDir":
+      return server.qwenBaseDirImpl();
+    case "qwen.download":
+      return await server.qwenDownloadImpl();
+    case "qwen.ensureLoaded":
+      return await server.qwenEnsureLoadedImpl();
+    case "qwen.test":
+      return await server.qwenTestImpl(params);
     case "agent.openAppStore":
       return server.openAppStoreImpl(String(params.appId ?? ""));
     case "agent.adoptConversationSession":

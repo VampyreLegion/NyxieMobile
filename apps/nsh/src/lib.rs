@@ -24,6 +24,7 @@ mod local_brain;
 mod location_native;
 mod login_browser;
 mod oauth_safari;
+mod qwen_lm;
 mod runtime_host;
 mod schedule_native;
 mod vision_sense;
