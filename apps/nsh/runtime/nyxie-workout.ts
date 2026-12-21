@@ -154,6 +154,7 @@ export class NyxieWorkout {
     private readonly speak: (text: string) => void,
     private readonly wellness?: WorkoutWellnessPort,
     private readonly ledger?: WorkoutLedgerPort,
+    private readonly journal?: { write(kind: string, text: string): void },
   ) {}
 
   static listRoutines(): { id: string; title: string; minutes: number; moves: number }[] {
@@ -323,6 +324,13 @@ export class NyxieWorkout {
     } catch {
       /* in-memory fallback */
     }
+    const minutes = Math.max(1, Math.round(durationSec / 60));
+    this.journal?.write(
+      "workout",
+      outcome === "completed"
+        ? `Completed ${session.routine.title} — ${session.movesDone.length}/${session.routine.moves.length} moves in ${minutes} min. Felt strong.`
+        : `Started ${session.routine.title} but stopped early (${session.movesDone.length} moves, ${minutes} min).`,
+    );
     this.session = null;
   }
 

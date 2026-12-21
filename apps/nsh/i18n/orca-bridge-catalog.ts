@@ -68,7 +68,7 @@ export const orcaBridgeEn: Record<keyof typeof orcaBridgeZh, string> = {
   orcaBridgeAuditEmpty: "No remote bridge calls recorded yet",
   orcaBridgeEmbodiedSection: "Remote Embodied Mode",
   orcaBridgeEmbodiedSwitch: "Allow upstream Agents to stream camera & control base",
-  orcaBridgeEmbodiedIdle: "Off · Camera and LOOI base remote control locked",
+  orcaBridgeEmbodiedIdle: "Off · Camera and Nyxie base remote control locked",
   orcaBridgeEmbodiedReady: "Active · Ready for upstream Agents (Orca / CLI)",
   orcaBridgeEmbodiedStreaming: "Streaming",
   orcaBridgeEmbodiedServoActive: "Base servo active",

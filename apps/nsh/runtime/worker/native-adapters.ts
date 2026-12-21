@@ -540,6 +540,14 @@ export function createWorkerLocationHost() {
   };
 }
 
+export function createWorkerVisionSenseHost() {
+  return {
+    available: () => callSync<number>("vision_sense", "available"),
+    classifyFrame: (bytes: Uint8Array) =>
+      callAsync<string>("vision_sense", "classifyFrame", { bytes: Array.from(bytes) }),
+  };
+}
+
 export function createWorkerWellnessHost() {
   return {
     available: () => callSync<number>("wellness", "available"),

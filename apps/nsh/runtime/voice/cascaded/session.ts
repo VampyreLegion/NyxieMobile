@@ -277,7 +277,7 @@ export class CascadedVoiceSession implements VoiceSession {
     this.publish({ muted: value });
     if (value && this.turnActivity === "user_speaking" && !this.activeTurn && this.toolsRunning === 0) {
       this.silenceSince = Date.now();
-      this.resumeWaiting();
+      this.startUserSpeakingWatchdog();
     }
   }
 
@@ -503,7 +503,7 @@ export class CascadedVoiceSession implements VoiceSession {
         }
         return;
       case "utterance_wav":
-        if (this.purpose === "conversation" && !this.muted) {
+        if (this.purpose === "conversation" && (!this.muted || this.turnActivity === "user_speaking")) {
           const receiver = this.utteranceReceiver === undefined ? this.options.transcriptReceiver?.() : this.utteranceReceiver;
           this.utteranceReceiver = undefined;
           if (receiver) {
@@ -650,7 +650,7 @@ export class CascadedVoiceSession implements VoiceSession {
       }
       this.preemptive.cancel();
       const reply = decision.spokenReply?.trim();
-      if (reply && !this.muted) {
+      if (reply) {
         let canUseVerbatim = false;
         if (!this.activeTurn) {
           try {
@@ -941,7 +941,6 @@ export class CascadedVoiceSession implements VoiceSession {
       const elapsed = Date.now() - this.silenceSince;
       const remainingKeepAlive = MAX_TASK_KEEP_ALIVE_MS - elapsed;
       if (
-        !this.muted &&
         this.options.taskBridge?.hasActiveTask &&
         remainingKeepAlive > 0
       ) {

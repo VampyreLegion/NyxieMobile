@@ -204,7 +204,7 @@ class SessionRuntime implements VoiceSession {
     });
     this.renderedInstructions = this.renderInstructions();
     this.agent = new RealtimeAgent({
-      name: "LOOI",
+      name: "Nyxie",
       instructions: this.renderedInstructions,
       tools: this.buildSessionTools(options.pluginVoiceTools),
     });

@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HomeSemanticIndex } from "@super-looi/home-devices";
 import { RobotFaceController } from "@super-looi/runtime/face";
@@ -19,6 +19,9 @@ import { IntentRouter } from "../voice/intent-router.js";
 import { VoiceRuntime } from "../voice/runtime.js";
 import { NyxieModes } from "../nyxie-modes.js";
 import { NyxieWorkout } from "../nyxie-workout.js";
+import { NyxiePet, DEFAULT_PET_SETTINGS } from "../nyxie-pet.js";
+import { NyxieJournal } from "../nyxie-journal.js";
+import { NyxieNews } from "../nyxie-news.js";
 import { VoiceTaskCoordinator } from "../voice/task-coordinator.js";
 import { VoiceMemoryObserver } from "../voice/memory-observer.js";
 import type { VoiceState } from "../voice/types.js";
@@ -33,6 +36,7 @@ import {
   createWorkerEmbodiedWebRtcHost,
   createWorkerLanRoomHost,
   createWorkerLocationHost,
+  createWorkerVisionSenseHost,
   createWorkerScheduleHost,
   createWorkerVault,
   createWorkerVoiceAudio,
@@ -81,6 +85,7 @@ export class WorkerRuntimeServer {
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
   readonly locationHost = createWorkerLocationHost();
   readonly wellnessHost = createWorkerWellnessHost();
+  readonly visionSenseHost = createWorkerVisionSenseHost();
 
   private _workout?: NyxieWorkout;
   private workoutEngine(): NyxieWorkout {
@@ -118,9 +123,188 @@ export class WorkerRuntimeServer {
             }
           },
         },
+        this.nyxieJournal(),
       );
     }
     return this._workout;
+  }
+
+  private _pet?: NyxiePet;
+  private _journal?: NyxieJournal;
+  private _news?: NyxieNews;
+
+  private petDir(): string {
+    return process.env.NYXIE_PET_DIR || join(process.cwd(), "nyxie");
+  }
+
+  private nyxieJournal(): NyxieJournal {
+    if (!this._journal) {
+      const dir = this.petDir();
+      this._journal = new NyxieJournal(line => {
+        try {
+          mkdirSync(dir, { recursive: true });
+          appendFileSync(join(dir, "journal.jsonl"), line + "\n", "utf8");
+        } catch {
+          /* in-memory copy remains */
+        }
+      });
+      try {
+        const raw = readFileSync(join(dir, "journal.jsonl"), "utf8");
+        this._journal.hydrate(raw.split("\n").filter(l => l.trim()).slice(-200));
+      } catch {
+        /* first run — no diary yet */
+      }
+    }
+    return this._journal;
+  }
+
+  private newsCurator(): NyxieNews {
+    if (!this._news) {
+      const fetcher = typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined;
+      this._news = new NyxieNews(fetcher);
+    }
+    return this._news;
+  }
+
+  private petSpeak(text: string): void {
+    const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    void this.runtime.proactive.submit({
+      id: `pet_${stamp}`,
+      source: "voice_task",
+      category: "task_result",
+      contract: "user_delegated",
+      urgencyHint: "normal",
+      title: "Nyxie",
+      rawSummary: text,
+      spokenCandidate: text,
+      contextReceipt: `[Nyxie] ${text}`,
+      dedupeKey: `pet:${stamp}`,
+      verbatim: true,
+    } as never);
+  }
+
+  private loadPetSettings(): typeof DEFAULT_PET_SETTINGS {
+    const next = { ...DEFAULT_PET_SETTINGS };
+    try {
+      const raw = readFileSync(join(this.petDir(), "pet-settings.json"), "utf8");
+      Object.assign(next, JSON.parse(raw) ?? {});
+    } catch {
+      /* defaults on first run */
+    }
+    return next;
+  }
+
+  private savePetSettings(settings: typeof DEFAULT_PET_SETTINGS): void {
+    try {
+      const dir = this.petDir();
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "pet-settings.json"), JSON.stringify(settings, null, 2), "utf8");
+    } catch {
+      /* best effort */
+    }
+  }
+
+  private async startWorkoutImpl(action: string, routine?: string): Promise<string> {
+    const engine = this.workoutEngine();
+    switch (action) {
+      case "start":
+        return engine.start(routine ?? "random");
+      case "skip":
+        return engine.skip();
+      case "stop":
+        return engine.stop();
+      case "status":
+        return engine.status();
+      case "list":
+        return NyxieWorkout.listRoutines()
+          .map((r) => `${r.id}: ${r.title} (${r.moves} moves, ~${r.minutes} min)`)
+          .join("; ");
+      case "summary":
+        return await engine.weekSummary();
+      default:
+        return `Unknown workout action "${action}". Use start, skip, stop, status, list or summary.`;
+    }
+  }
+
+  private petEngine(): NyxiePet {
+    if (!this._pet) {
+      this._pet = new NyxiePet(
+        this.deviceMotionHost as never,
+        {
+          set: (expression: string, durationMs: number) =>
+            emitEvent({ type: "voice.expression", request: { expression, durationMs } }, { urgent: true }),
+        },
+        this.runtime.body as never,
+        (text: string) => this.petSpeak(text),
+        this.nyxieJournal(),
+        this.visionSenseHost as never,
+        this.deviceCameraHost as never,
+        this.newsCurator(),
+      );
+      this._pet.settings = this.loadPetSettings();
+      this._pet.start();
+    }
+    return this._pet;
+  }
+
+  private async nyxiePetImpl(action: string, opts?: import("../voice/tools/nyxie-pet.js").NyxiePetToolOpts): Promise<string> {
+    const pet = this.petEngine();
+    const settings = pet.settings;
+    const yn = (value?: string): boolean | undefined => (value === "on" ? true : value === "off" ? false : undefined);
+    switch (action) {
+      case "settings": {
+        const explore = yn(opts?.explore);
+        if (explore !== undefined) settings.exploreEnabled = explore;
+        if (typeof opts?.explorePercent === "number" && Number.isFinite(opts.explorePercent)) {
+          settings.exploreRatio = Math.max(0, Math.min(0.5, opts.explorePercent / 100));
+        }
+        const junkie = yn(opts?.techJunkie);
+        if (junkie !== undefined) settings.techJunkie = junkie;
+        const vision = yn(opts?.visionNarrate);
+        if (vision !== undefined) settings.visionNarrate = vision;
+        const sound = yn(opts?.sound);
+        if (sound !== undefined) settings.soundOn = sound;
+        const move = yn(opts?.moveReminders);
+        if (move !== undefined) settings.moveReminders = move;
+        if (typeof opts?.moveEveryMinutes === "number" && Number.isFinite(opts.moveEveryMinutes)) {
+          settings.moveEveryMin = Math.max(15, Math.min(240, Math.round(opts.moveEveryMinutes)));
+        }
+        if (typeof opts?.eyeTint === "string" && opts.eyeTint.trim()) settings.eyeTint = opts.eyeTint.trim();
+        if (typeof opts?.eyeStyle === "string" && opts.eyeStyle.trim()) settings.eyeStyle = opts.eyeStyle.trim();
+        this.savePetSettings(settings);
+        return `Settings saved: explore ${settings.exploreEnabled ? "on" : "off"} at ${Math.round(settings.exploreRatio * 100)}%, tech_junkie ${settings.techJunkie ? "on" : "off"}, vision_narrate ${settings.visionNarrate ? "on" : "off"}, journal ${settings.journalEnabled ? "on" : "off"}, sound ${settings.soundOn ? "on" : "off"}, move_reminders ${settings.moveReminders ? `on every ${settings.moveEveryMin} min` : "off"}, eye_tint ${settings.eyeTint}, eye_style ${settings.eyeStyle}.`;
+      }
+      case "status":
+        return pet.selfReport();
+      case "report": {
+        const diary = this.nyxieJournal().read(12);
+        const week = await this.startWorkoutImpl("summary").catch(() => "");
+        return week ? `${diary}\n--- This week's training ---\n${week}` : diary;
+      }
+      case "journal_write": {
+        const text = (opts?.text ?? "").trim();
+        if (!text) return "Tell me what to remember.";
+        this.nyxieJournal().write("note", text);
+        return "Jotted into my journal.";
+      }
+      case "journal_read":
+        return this.nyxieJournal().read(opts?.limit ?? 8);
+      case "news": {
+        const news = this.newsCurator();
+        await news.refresh(true);
+        const item = news.pick();
+        if (!item) return "Nothing fresh on the wire right now.";
+        const line = `Here's something shiny: ${item.title}`;
+        this.petSpeak(line);
+        this.nyxieJournal().write("news", item.title);
+        return line;
+      }
+      case "wiggle":
+        pet.wiggleNow();
+        return "Wiggling.";
+      default:
+        return `Unknown pet action: ${action}`;
+    }
   }
 
   private async nyxieSensesImpl(sense: string, opts?: { days?: number; pattern?: string }): Promise<string> {
@@ -412,7 +596,8 @@ export class WorkerRuntimeServer {
       ambientContext: () =>
         this.runtime.voiceAmbientContext(this.voiceTaskCoordinator.recentTasks()) +
         this.nyxieModesEngine().note() +
-        this.workoutEngine().note(),
+        this.workoutEngine().note() +
+        this.petEngine().note(),
       redactSecrets: (text: string) => this.runtime.redactSecrets(text),
       taskBridge: this.voiceTaskCoordinator,
       home: () => this.runtime.home.voiceHome(),
@@ -421,29 +606,11 @@ export class WorkerRuntimeServer {
       setNyxieMode: (mode: string, seconds?: number) => this.nyxieModesEngine().set(mode, seconds),
       playNyxieGame: (game: string, action?: string, topic?: string) =>
         Promise.resolve(this.nyxieModesEngine().play(game, action, topic)),
-      startWorkout: async (action: string, routine?: string) => {
-        const engine = this.workoutEngine();
-        switch (action) {
-          case "start":
-            return engine.start(routine ?? "random");
-          case "skip":
-            return engine.skip();
-          case "stop":
-            return engine.stop();
-          case "status":
-            return engine.status();
-          case "list":
-            return NyxieWorkout.listRoutines()
-              .map((r) => `${r.id}: ${r.title} (${r.moves} moves, ~${r.minutes} min)`)
-              .join("; ");
-          case "summary":
-            return await engine.weekSummary();
-          default:
-            return `Unknown workout action "${action}". Use start, skip, stop, status, list or summary.`;
-        }
-      },
+      startWorkout: (action: string, routine?: string) => this.startWorkoutImpl(action, routine),
       nyxieSenses: (sense: string, opts?: { days?: number; pattern?: string }) =>
         this.nyxieSensesImpl(sense, opts),
+      nyxiePet: (action: string, opts?: import("../voice/tools/nyxie-pet.js").NyxiePetToolOpts) =>
+        this.nyxiePetImpl(action, opts),
       controlBody: async (actionName: string, durationMs?: number, extra?: any) => {
         const receipt = await this.runtime.body.control(
           {
@@ -479,12 +646,15 @@ export class WorkerRuntimeServer {
       },
       onWakeDetected: (event: any) => {
         this.runtime.wakeOrientation.onWakeDetected(event);
+        this.petEngine().touch();
       },
       onConversationUpdated: (conversationId: string, messages: any) => {
         this.voiceMemoryObserver.observe(conversationId, messages);
+        this.petEngine().observeMessages(messages);
       },
       onConversationActivity: () => {
         this.runtime.agent.touchVoiceConversation();
+        this.petEngine().touch();
       },
       onSessionEnd: () => {
         emitEvent({ type: "voice.session_ended" }, { urgent: true });

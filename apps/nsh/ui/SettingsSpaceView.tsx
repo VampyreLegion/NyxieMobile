@@ -279,7 +279,8 @@ export function SettingsSpaceView(props: {
           <View class="rounded-2xl border border-border bg-card p-4">
             <Text class="text-foreground text-sm font-bold">Nyxie</Text>
             <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
-              v1.0.0 · build 2 · Nyx Studios local build — automatic updates are disabled
+              {/* keep in sync with nsh.json version+build */}
+              v1.1.1 · build 2026122002 · Nyx Studios local build — automatic updates are disabled
             </Text>
           </View>
         </Scroll>

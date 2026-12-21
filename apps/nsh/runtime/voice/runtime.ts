@@ -164,6 +164,7 @@ export class VoiceRuntime {
       playNyxieGame: this.options.playNyxieGame,
       startWorkout: this.options.startWorkout,
       nyxieSenses: this.options.nyxieSenses,
+      nyxiePet: this.options.nyxiePet,
       home: home && { runtime: home, references: new VoiceHomeReferences() },
       schedule: this.options.schedule?.(),
       pluginTools: this.options.pluginVoiceTools?.(),

@@ -325,7 +325,7 @@ export class VoiceMemoryObserver {
       const transcriptLines = batch
         .map(
           ({ msg }) =>
-            `${msg.role === "user" ? "LOOI" : "LOOI"}：${msg.content.replace(/\s+/g, " ").trim()}`,
+            `${msg.role === "user" ? "LOOI" : "LOOI"}: ${msg.content.replace(/\s+/g, " ").trim()}`,
         )
         .join("\n");
       const userPrompt = [

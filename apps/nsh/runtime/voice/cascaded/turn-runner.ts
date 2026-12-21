@@ -111,6 +111,7 @@ export function buildCascadedToolDefinitions(
       playNyxieGame: options.playNyxieGame,
       startWorkout: options.startWorkout,
       nyxieSenses: options.nyxieSenses,
+      nyxiePet: options.nyxiePet,
       pluginTools,
       evaluateToolCall: options.evaluateVoiceToolCall,
       redactSecrets: options.redactSecrets,

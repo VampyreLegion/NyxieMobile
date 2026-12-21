@@ -34,8 +34,8 @@ export const updatesZh = {
   pluginUpdatingAction: "正在更新…",
   pluginHostUpgradeBadge: "需升级 App",
   pluginHostUpgradeCatalogNotice:
-    "{{count}} 个插件有新版本（需要更高插件宿主 API），请先升级 Super LOOI。",
-  pluginHostUpgradeDetailTitle: "插件 v{{version}} 需要升级 Super LOOI",
+    "{{count}} 个插件有新版本（需要更高插件宿主 API），请先升级 Nyxie。",
+  pluginHostUpgradeDetailTitle: "插件 v{{version}} 需要升级 Nyxie",
   pluginHostUpgradeDetailDesc:
     "此版本需要插件宿主 API v{{required}}（当前运行 v{{current}}），升级 App 后即可更新。",
   pluginGoToAppUpdate: "前往升级 App",
@@ -82,8 +82,8 @@ export const updatesEn: Record<keyof typeof updatesZh, string> = {
   pluginUpdatingAction: "Updating…",
   pluginHostUpgradeBadge: "App update required",
   pluginHostUpgradeCatalogNotice:
-    "{{count}} plugin(s) have newer releases requiring a newer Host API. Update Super LOOI first.",
-  pluginHostUpgradeDetailTitle: "Plugin v{{version}} requires a newer Super LOOI",
+    "{{count}} plugin(s) have newer releases requiring a newer Host API. Update Nyxie first.",
+  pluginHostUpgradeDetailTitle: "Plugin v{{version}} requires a newer Nyxie",
   pluginHostUpgradeDetailDesc:
     "Requires Host Plugin API v{{required}} (running v{{current}}). Update the App to install.",
   pluginGoToAppUpdate: "Update App",

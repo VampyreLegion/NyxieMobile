@@ -47,9 +47,8 @@ static char *LooiWellnessQueryRange(int64_t startMs, int64_t endMs, char **error
             NSMutableDictionary *dict = [NSMutableDictionary dictionary];
             dict[@"steps"] = @(data.numberOfSteps.longLongValue);
             dict[@"distanceM"] = @(data.distance.doubleValue);
-            if (data.floorsUp) dict[@"floorsUp"] = @(data.floorsUp.doubleValue);
-            if (data.floorsDown) dict[@"floorsDown"] = @(data.floorsDown.doubleValue);
-            if (data.activeEnergyBurned) dict[@"activeEnergyKcal"] = @(data.activeEnergyBurned.doubleValue);
+            if (data.floorsAscended) dict[@"floorsUp"] = @(data.floorsAscended.doubleValue);
+            if (data.floorsDescended) dict[@"floorsDown"] = @(data.floorsDescended.doubleValue);
             result = dict;
         } else if (error) {
             failure = [NSString stringWithFormat:@"ERR_PEDOMETER: %@", error.localizedDescription ?: @"query failed"];
