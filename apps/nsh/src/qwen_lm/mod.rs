@@ -42,5 +42,5 @@ pub async fn unload() -> Result<(), String> {
     tokio::task::spawn_blocking(platform::unload)
         .await
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?;
-    Ok(())?
+    Ok(())
 }
