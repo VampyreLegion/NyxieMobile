@@ -57,6 +57,7 @@ impl SysServices {
             "ble" => self.call_ble_sync(method, args),
             "schedule" => self.call_schedule_sync(method, args),
             "calendar" => self.call_calendar_sync(method, args),
+            "launch" => self.call_launch_sync(method, args),
             "update" => self.call_update_sync(method, args),
             "lan_room" => self.call_lan_room_sync(method, args),
             _ => Err(format!("ERR_UNKNOWN_SERVICE: {service}")),
@@ -257,6 +258,15 @@ impl SysServices {
         match method {
             "permissionStatus" => Ok(json!(self.calendar.permission_status())),
             _ => Err(format!("ERR_UNKNOWN_METHOD: calendar.{method}")),
+        }
+    }
+
+    fn call_launch_sync(&self, method: &str, args: &Value) -> Result<Value, String> {
+        let url = str_arg(args, "url")?;
+        match method {
+            "canOpen" => Ok(json!(crate::launch_native::can_open(&url))),
+            "openUrl" => Ok(json!(crate::launch_native::open_url(&url))),
+            _ => Err(format!("ERR_UNKNOWN_METHOD: launch.{method}")),
         }
     }
 

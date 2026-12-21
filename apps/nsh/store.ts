@@ -1053,6 +1053,13 @@ export function createAppStore() {
     eyeStyle: "default",
   });
   const pictureOverlay = signal<{ url: string; caption: string; query: string } | null>(null);
+  const installSuggestion = signal<{
+    name: string;
+    appId: string;
+    artworkUrl: string;
+    kind: string;
+    query: string;
+  } | null>(null);
   const composeRequestNonce = signal(0);
   const syncFaceVisualState = () => {
     const next = driver.getState();
@@ -1810,6 +1817,19 @@ export function createAppStore() {
         onPictureClear: () => {
           if (!alive) return;
           pictureOverlay.set(null);
+        },
+        onInstallSuggest: (request) => {
+          if (!alive) return;
+          const name = String(request?.name ?? "");
+          const appId = String(request?.appId ?? "");
+          if (!name || !appId) return;
+          installSuggestion.set({
+            name,
+            appId,
+            artworkUrl: String(request?.artworkUrl ?? ""),
+            kind: String(request?.kind ?? ""),
+            query: String(request?.query ?? ""),
+          });
         },
         onProactiveVisual: (title, body) => {
           if (!alive || lifecycle() !== "active") return;
@@ -2662,8 +2682,29 @@ export function createAppStore() {
       }
     },
     pictureOverlay: () => pictureOverlay(),
+    installSuggestion: () => installSuggestion(),
     dismissPicture() {
       pictureOverlay.set(null);
+    },
+    dismissInstallSuggestion() {
+      installSuggestion.set(null);
+    },
+    requestInstall() {
+      const suggestion = installSuggestion();
+      if (!suggestion) return;
+      if (!runtime) {
+        fail(new Error("@looi:runtimeLocalStorageIsNotReady"));
+        return;
+      }
+      installSuggestion.set(null);
+      try {
+        const result = runtime.agent.openAppStore(suggestion.appId) as unknown;
+        if (result && typeof result === "object" && "then" in result && typeof (result as Promise<unknown>).then === "function") {
+          void (result as Promise<unknown>).catch(() => {});
+        }
+      } catch {
+        // Store page either opened or the user's device declined; nothing else to do.
+      }
     },
     setAppearance(mode: AppearancePreference) {
       appearancePreferenceTouched = true;

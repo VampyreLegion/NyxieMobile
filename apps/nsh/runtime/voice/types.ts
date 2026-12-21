@@ -250,6 +250,7 @@ export interface VoiceRuntimeOptions {
   nyxieSenses?(sense: string, opts?: { days?: number; pattern?: string }): Promise<string>;
   nyxiePet?(action: string, opts?: import("./tools/nyxie-pet.js").NyxiePetToolOpts): Promise<string>;
   showPicture?(action: string, query?: string): Promise<string>;
+  playMedia?(kind: string, query: string, app?: string): Promise<string>;
   /** Resolves natural-language expression moods via JEV decision model or small/main LLM. */
   expressionResolver?: import("./tools/expression.js").VoiceExpressionResolver;
   /** Fired whenever user speech onset is detected; `interruptedSpeaking` marks active barge-in. */

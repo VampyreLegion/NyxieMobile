@@ -14,6 +14,7 @@ mod credentials;
 mod device_camera;
 mod device_motion;
 mod lan_room;
+mod launch_native;
 #[cfg(any(
     test,
     all(any(target_os = "android", target_os = "ios"), target_arch = "aarch64")

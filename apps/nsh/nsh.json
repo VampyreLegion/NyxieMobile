@@ -2,8 +2,8 @@
   "name": "Nyxie",
   "id": "com.superlooi.app",
   "icon": "../../assets/brand/super-looi-app-icon.png",
-  "version": "1.2.1",
-  "build": 2026122004,
+  "version": "1.2.2",
+  "build": 2026122005,
   "rust": ".",
   "capabilities": {
     "statusBar": true,
@@ -97,7 +97,20 @@
         "UIInterfaceOrientationLandscapeRight"
       ],
       "UIRequiresFullScreen": true,
-      "NSLocationWhenInUseUsageDescription": "Nyxie uses your location to tailor reminders and workouts to where you are (home, office, out and about)."
+      "NSLocationWhenInUseUsageDescription": "Nyxie uses your location to tailor reminders and workouts to where you are (home, office, out and about).",
+      "LSApplicationQueriesSchemes": [
+        "spotify",
+        "spotifyx",
+        "music",
+        "vnd.youtube",
+        "youtube",
+        "twitch.tv",
+        "nf",
+        "nfx",
+        "aiv",
+        "soundcloud",
+        "disney"
+      ]
     }
   },
   "android": {

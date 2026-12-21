@@ -57,6 +57,7 @@ export type RuntimeDeltaEvent =
   | { readonly type: "voice.session_ended" }
   | { readonly type: "picture.show"; readonly request: unknown }
   | { readonly type: "picture.clear" }
+  | { readonly type: "install.suggest"; readonly request: unknown }
   | { readonly type: "llm.catalog"; readonly snapshot: unknown }
   | { readonly type: "llm.oauth_event"; readonly event: unknown }
   | { readonly type: "decision.changed"; readonly snapshot: unknown }

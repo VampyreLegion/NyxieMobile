@@ -712,6 +712,10 @@ export const extraZh = {
   nyxieEyeTint: "眼睛色调",
   nyxieEyeShape: "眼睛形状",
   pictureCloseBtn: "关闭",
+  installNeedsApp: "还没有安装{app}",
+  installNeedsAppHint: "这个请求需要它。点一下即可打开 App Store 页面，在那里轻按获取即可。",
+  installGetBtn: "获取 {app}",
+  installLaterBtn: "暂不",
 } as const;
 export const extraEn: Record<keyof typeof extraZh, string> = {
   textModels: "Text models",
@@ -1428,4 +1432,8 @@ export const extraEn: Record<keyof typeof extraZh, string> = {
   nyxieEyeTint: "Eye tint",
   nyxieEyeShape: "Eye shape",
   pictureCloseBtn: "Close",
+  installNeedsApp: "{app} isn't installed yet",
+  installNeedsAppHint: "You need it for this. One tap opens its App Store page — hit Get there.",
+  installGetBtn: "Get {app}",
+  installLaterBtn: "Not now",
 };

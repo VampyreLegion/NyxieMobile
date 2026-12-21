@@ -113,6 +113,7 @@ export function createRemoteRuntimeBridge(
     onVoiceSessionEnded?: () => void;
     onPictureShow?: (request: any) => void;
     onPictureClear?: () => void;
+    onInstallSuggest?: (request: any) => void;
     onBodyChanged?: (configuration: any, status: any) => void;
     onBodyDockChanged?: (docked: boolean) => void;
     onHomeChanged?: (configuration: any, connection: any, dashboard?: any) => void;
@@ -279,6 +280,9 @@ export function createRemoteRuntimeBridge(
       case "picture.clear":
         callbacks.onPictureClear?.();
         break;
+      case "install.suggest":
+        callbacks.onInstallSuggest?.(ev.request);
+        break;
       case "llm.catalog":
         state.llmCatalog = ev.snapshot;
         for (const cb of listeners.llmCatalog) cb(ev.snapshot);
@@ -325,6 +329,7 @@ export function createRemoteRuntimeBridge(
         void client.call("agent.setDefaultApprovalMode", { mode }).catch(() => {});
       },
       memoryDreamSettings: () => state.memoryDream,
+      openAppStore: (appId: string) => client.call("agent.openAppStore", { appId }),
       petSettings: () => state.petSettings,
       setPetSettings: (patch: any, action: any) => {
         const prev = state.petSettings;

@@ -34,6 +34,7 @@ import {
   createWorkerDeviceCameraHost,
   createWorkerDeviceMotionHost,
   createWorkerEmbodiedWebRtcHost,
+  createWorkerLaunchHost,
   createWorkerLanRoomHost,
   createWorkerLocationHost,
   createWorkerVisionSenseHost,
@@ -44,6 +45,7 @@ import {
   createWorkerXiaomiCameraHost,
   requestUiModal,
 } from "./native-adapters.js";
+import { preferredAppsFor, appStorePageUrl, type MediaKind } from "../voice/media-apps.js";
 import { connectWorkerWebSocket } from "./web-globals.js";
 
 declare const __looi_emit_event: (
@@ -82,6 +84,7 @@ export class WorkerRuntimeServer {
   readonly ble = createWorkerBleHost();
   readonly scheduleHost = createWorkerScheduleHost();
   readonly calendarHost = createWorkerCalendarHost();
+  readonly launchHost = createWorkerLaunchHost();
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
   readonly locationHost = createWorkerLocationHost();
   readonly wellnessHost = createWorkerWellnessHost();
@@ -220,6 +223,57 @@ export class WorkerRuntimeServer {
   }
 
   /** Voice-initiated web picture search (Wikipedia first, Openverse fallback), rendered by the UI overlay. */
+  private async playMediaImpl(kind: string, query: string, app?: string): Promise<string> {
+    const wanted = (kind === "music" || kind === "video" || kind === "movie" ? kind : "video") as MediaKind;
+    const catalog = preferredAppsFor(wanted);
+    let candidates = catalog;
+    if (app) {
+      const named = catalog.find((a) => a.id === app || a.name.toLowerCase() === app);
+      if (!named) {
+        return JSON.stringify({
+          opened: false,
+          error: `unknown app "${app}" for ${wanted}`,
+          candidates: catalog.map((a) => a.id),
+        });
+      }
+      candidates = [named];
+    }
+    const installed = candidates.find((a) => a.probeUrls.some((u) => this.launchHost.canOpen(u)));
+    if (!installed) {
+      const fallback = candidates[0];
+      let artworkUrl = "";
+      try {
+        const res = await fetch(`https://itunes.apple.com/lookup?id=${fallback.appId}`);
+        const data: any = await res.json();
+        artworkUrl = String(data?.results?.[0]?.artworkUrl100 ?? "");
+      } catch {
+        // artwork is cosmetic; the Get button works without it
+      }
+      emitEvent({
+        type: "install.suggest",
+        request: { name: fallback.name, appId: fallback.appId, artworkUrl, kind: wanted, query },
+      } as any);
+      return JSON.stringify({
+        opened: false,
+        installNeeded: true,
+        app: fallback.name,
+        hint: `${fallback.name} is not installed. A one-tap "Get ${fallback.name}" button is on screen so the user can open its App Store page.`,
+      });
+    }
+    const url = installed.openUrl(query ?? "");
+    const opened = this.launchHost.openUrl(url);
+    return JSON.stringify({
+      opened,
+      app: installed.name,
+      action: query ? `search:${query}` : "open-home",
+      ...(opened ? {} : { hint: `${installed.name} is installed but did not open — try again or open it manually.` }),
+    });
+  }
+
+  openAppStoreImpl(appId: string): { ok: boolean } {
+    return { ok: this.launchHost.openUrl(appStorePageUrl(appId)) };
+  }
+
   private async showPictureImpl(action: string, query?: string): Promise<string> {
     if (action === "close") {
       this._pictureCache = null;
@@ -713,6 +767,7 @@ export class WorkerRuntimeServer {
       nyxiePet: (action: string, opts?: import("../voice/tools/nyxie-pet.js").NyxiePetToolOpts) =>
         this.nyxiePetImpl(action, opts),
       showPicture: (action: string, query?: string) => this.showPictureImpl(action, query),
+      playMedia: (kind: string, query: string, app?: string) => this.playMediaImpl(kind, query, app),
       controlBody: async (actionName: string, durationMs?: number, extra?: any) => {
         const receipt = await this.runtime.body.control(
           {

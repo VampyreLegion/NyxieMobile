@@ -311,6 +311,13 @@ export function createWorkerCalendarHost() {
   };
 }
 
+export function createWorkerLaunchHost() {
+  return {
+    canOpen: (url: string) => callSync<boolean>("launch", "canOpen", { url }),
+    openUrl: (url: string) => callSync<boolean>("launch", "openUrl", { url }),
+  };
+}
+
 export function createWorkerDeviceCameraHost() {
   return {
     permission: () => callSync<string>("device_camera", "permission"),
