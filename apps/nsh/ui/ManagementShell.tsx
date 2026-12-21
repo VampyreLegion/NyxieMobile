@@ -27,6 +27,7 @@ import { ModelsSpaceView } from "./ModelsSpaceView";
 import { OpenAiSetupGuide } from "./OpenAiSetupGuide";
 import { VoiceSpaceView } from "./VoiceSpaceView";
 import { HomeSpaceView } from "./HomeSpaceView";
+import { PictureOverlay } from "./PictureOverlay";
 import { BodySpaceView } from "./BodySpaceView";
 import { TasksSpaceView } from "./TasksSpaceView";
 import { WorkItemsSpaceView } from "./WorkItemsSpaceView";
@@ -480,6 +481,7 @@ export function ManagementShell(props: {
             }
           >
             {renderActiveWorkspace()}
+            <PictureOverlay store={props.store} />
             <If when={Boolean(toastText())}>
               <View
                 class="absolute inset-x-0 items-center z-30"

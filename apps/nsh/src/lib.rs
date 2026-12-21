@@ -14,16 +14,18 @@ mod credentials;
 mod device_camera;
 mod device_motion;
 mod lan_room;
-mod location_native;
 #[cfg(any(
     test,
     all(any(target_os = "android", target_os = "ios"), target_arch = "aarch64")
 ))]
 mod linux_shell;
+mod location_native;
 mod login_browser;
 mod oauth_safari;
 mod runtime_host;
 mod schedule_native;
+mod vision_sense;
+mod web_image;
 mod webrtc;
 mod wellness;
 use app_update::AppUpdateHost;
@@ -32,9 +34,10 @@ use ble::LooiBle;
 use calendar_native::CalendarHost;
 use compat::NodeCompat;
 use credentials::CredentialVault;
-use login_browser::MiotLoginBrowser;
 use location_native::LocationHost;
+use login_browser::MiotLoginBrowser;
 use schedule_native::ScheduleHost;
+use vision_sense::VisionSenseHost;
 use wellness::WellnessHost;
 
 /// Returns a monotonic clock timestamp in milliseconds shared across camera and IMU pipelines.
@@ -77,6 +80,7 @@ fn native(registry: &mut Registry) {
         .class::<ScheduleHost>()
         .class::<CalendarHost>()
         .class::<LocationHost>()
+        .class::<VisionSenseHost>()
         .class::<WellnessHost>()
         .class::<AppUpdateHost>()
         .class::<runtime_host::LooiRuntimeHost>();
@@ -94,4 +98,5 @@ fn components(components: &nsh_platform_ios::Components) {
         "looi.DeviceCameraPreview",
         device_camera::view_ios::factory(),
     );
+    components.register("looi.WebImageView", web_image::view_ios::factory());
 }

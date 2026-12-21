@@ -9,6 +9,7 @@ import type { CameraVideoState } from "./ui/CameraVideo";
 export type { XiaomiVideoLoginStep, XiaomiVideoLoginState, XiaomiVideoAuthState } from "./runtime/video-account";
 import { nativeErrorReason, uiMessage } from "./runtime/messages";
 import { HomePowerState } from "./runtime/home-power-state";
+import { applyFaceStyle } from "./ui/face/face-style";
 import { bindLocale, resolveLocale, t, translateMessage, type LanguagePreference } from "./i18n";
 import { INITIAL_LLM_SNAPSHOT, localizeLlmSnapshot } from "./store-models";
 import {
@@ -202,6 +203,7 @@ const DEFAULT_CASCADED_CONFIG_SNAPSHOT: CascadedVoiceConfigurationSnapshot = {
   ttsCustomModel: "",
   pausePreset: "balanced",
   streamingSubtitleEnabled: false,
+  interruptibleChatEnabled: true,
 };
 const DEFAULT_CASCADED_STAGE: CascadedStageState = {
   activity: "idle",
@@ -1026,6 +1028,31 @@ export function createAppStore() {
   const scheduleRunningRuleId = signal<string | null>(null);
   const scheduleClockTick = signal(Date.now());
   const memoryDreamEnabled = signal(true);
+  interface PetSettingsSnapshot {
+    exploreEnabled: boolean;
+    exploreRatio: number;
+    techJunkie: boolean;
+    visionNarrate: boolean;
+    journalEnabled: boolean;
+    soundOn: boolean;
+    moveReminders: boolean;
+    moveEveryMin: number;
+    eyeTint: string;
+    eyeStyle: string;
+  }
+  const petSettings = signal<PetSettingsSnapshot>({
+    exploreEnabled: true,
+    exploreRatio: 0.1,
+    techJunkie: true,
+    visionNarrate: true,
+    journalEnabled: true,
+    soundOn: true,
+    moveReminders: true,
+    moveEveryMin: 45,
+    eyeTint: "default",
+    eyeStyle: "default",
+  });
+  const pictureOverlay = signal<{ url: string; caption: string; query: string } | null>(null);
   const composeRequestNonce = signal(0);
   const syncFaceVisualState = () => {
     const next = driver.getState();
@@ -1770,6 +1797,20 @@ export function createAppStore() {
             clearDynamicFaceRecipe(expressionId as `plugin:${string}:${string}`);
           }
         },
+        onPictureShow: (request) => {
+          if (!alive) return;
+          const url = typeof request?.url === "string" ? request.url : "";
+          if (!url) return;
+          pictureOverlay.set({
+            url,
+            caption: String(request?.caption ?? request?.query ?? ""),
+            query: String(request?.query ?? ""),
+          });
+        },
+        onPictureClear: () => {
+          if (!alive) return;
+          pictureOverlay.set(null);
+        },
         onProactiveVisual: (title, body) => {
           if (!alive || lifecycle() !== "active") return;
           flashScheduleExpression("task_verified", 2200);
@@ -1900,6 +1941,15 @@ export function createAppStore() {
       syncLlmCatalog(opened.agent.models.snapshot());
       unsubscribeLlmCatalog = opened.agent.models.subscribeCatalog(syncLlmCatalog);
       memoryDreamEnabled.set(opened.agent.memoryDreamSettings().enabled);
+      try {
+        const petSnap = (opened.agent as { petSettings?: () => unknown }).petSettings?.();
+        if (petSnap && typeof petSnap === "object") {
+          petSettings.set({ ...petSettings(), ...(petSnap as PetSettingsSnapshot) });
+        }
+        applyFaceStyle(petSettings());
+      } catch {
+        /* worker without pet settings */
+      }
       homeLogin = new MiotLoginFlow({
         runtime: opened.home,
         browser: () => {
@@ -2565,6 +2615,55 @@ export function createAppStore() {
         memoryDreamEnabled.set(prev);
         fail(error);
       }
+    },
+    petSettings: () => petSettings(),
+    setPetSetting(key: string, value: unknown) {
+      if (!runtime) {
+        fail(new Error("@looi:runtimeLocalStorageIsNotReady"));
+        return;
+      }
+      const prev = petSettings();
+      const next = { ...prev, [key]: value } as PetSettingsSnapshot;
+      petSettings.set(next);
+      applyFaceStyle(next);
+      try {
+        const result = (runtime.agent as unknown as {
+          setPetSettings(patch: unknown, action: unknown): unknown;
+        }).setPetSettings(next, action());
+        if (
+          result &&
+          typeof result === "object" &&
+          "then" in result &&
+          typeof (result as Promise<unknown>).then === "function"
+        ) {
+          void (result as Promise<PetSettingsSnapshot>).then(
+            (updated) => {
+              if (alive && updated && typeof updated === "object") {
+                petSettings.set(updated);
+                applyFaceStyle(updated);
+              }
+            },
+            (error) => {
+              if (alive) {
+                petSettings.set(prev);
+                applyFaceStyle(prev);
+                fail(error);
+              }
+            },
+          );
+        } else if (result && typeof result === "object") {
+          petSettings.set(result as PetSettingsSnapshot);
+          applyFaceStyle(result as PetSettingsSnapshot);
+        }
+      } catch (error) {
+        petSettings.set(prev);
+        applyFaceStyle(prev);
+        fail(error);
+      }
+    },
+    pictureOverlay: () => pictureOverlay(),
+    dismissPicture() {
+      pictureOverlay.set(null);
     },
     setAppearance(mode: AppearancePreference) {
       appearancePreferenceTouched = true;

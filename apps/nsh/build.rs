@@ -132,49 +132,97 @@ fn main() {
         smart_turn.display()
     );
     if target == "ios" {
+        // iOS 26 beta SDKs resolve <UIUtilities/UIDefines.h> from UIKitDefines.h via the
+        // SDK's SubFrameworks directory; Xcode adds it implicitly, raw clang does not.
+        let ui_utilities_flags: Vec<String> = std::process::Command::new("xcrun")
+            .args(["--sdk", "iphoneos", "--show-sdk-path"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+            .filter(|sdk| {
+                std::path::Path::new(sdk)
+                    .join("System/Library/SubFrameworks/UIUtilities.framework")
+                    .exists()
+            })
+            .map(|sdk| {
+                vec![
+                    "-iframework".to_owned(),
+                    format!("{sdk}/System/Library/SubFrameworks"),
+                ]
+            })
+            .unwrap_or_default();
         println!("cargo:rerun-if-changed=native/ios/CameraMedia.m");
         println!("cargo:rerun-if-changed=native/ios/DeviceCamera.m");
+        println!("cargo:rerun-if-changed=native/ios/WebImageView.m");
         println!("cargo:rerun-if-changed=native/ios/DeviceMotion.m");
         println!("cargo:rerun-if-changed=native/ios/ScheduleNative.m");
         println!("cargo:rerun-if-changed=native/ios/CalendarNative.m");
         println!("cargo:rerun-if-changed=native/ios/LocationNative.m");
         println!("cargo:rerun-if-changed=native/ios/WellnessNative.m");
+        println!("cargo:rerun-if-changed=native/ios/VisionSenseNative.m");
         println!("cargo:rerun-if-changed=native/ios/SystemTts.m");
         println!("cargo:rerun-if-changed=native/ios/AppUpdateNative.m");
         println!("cargo:rerun-if-changed=native/ios/WakeAudioIos.m");
         cc::Build::new()
             .file("native/ios/CameraMedia.m")
             .file("native/ios/DeviceCamera.m")
+            .file("native/ios/WebImageView.m")
             .file("native/ios/DeviceMotion.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_camera_media");
         cc::Build::new()
             .file("native/ios/ScheduleNative.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_schedule_native");
         cc::Build::new()
             .file("native/ios/CalendarNative.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_calendar_native");
+        cc::Build::new()
+            .file("native/ios/LocationNative.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
+            .compile("looi_location_native");
+        cc::Build::new()
+            .file("native/ios/WellnessNative.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
+            .compile("looi_wellness_native");
+        cc::Build::new()
+            .file("native/ios/VisionSenseNative.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
+            .compile("looi_vision_sense_native");
         cc::Build::new()
             .file("native/ios/SystemTts.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_system_tts");
         cc::Build::new()
             .file("native/ios/WakeAudioIos.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_wake_audio");
         cc::Build::new()
             .file("native/ios/AppUpdateNative.m")
             .flag("-fobjc-arc")
             .flag("-fblocks")
+            .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_app_update_native");
         for framework in [
+            "Vision",
             "UIKit",
             "AVFoundation",
             "VideoToolbox",
@@ -182,6 +230,7 @@ fn main() {
             "CoreVideo",
             "CoreGraphics",
             "CoreMotion",
+            "CoreLocation",
             "QuartzCore",
             "ImageIO",
             "UserNotifications",

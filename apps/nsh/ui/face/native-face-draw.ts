@@ -25,6 +25,7 @@ import {
   type NativeFaceChannels,
 } from "./native-face-motion";
 import { clamp, resolveTintPalette, type TokenResolver } from "./palette";
+import { resolveFaceShape, resolveFaceTint } from "./face-style";
 
 export interface FaceInsetsLike {
   top: number;
@@ -167,8 +168,12 @@ export function drawNativeAnimatedFace(
   const transitioning = scene.transitioning && scene.from !== scene.to;
   const fromRecipe = resolveFaceExpressionRecipe(scene.from);
   const toRecipe = resolveFaceExpressionRecipe(scene.to);
-  const fromTint = fromRecipe.tint ?? "warm";
-  const toTint = toRecipe.tint ?? "warm";
+  const fromTint = resolveFaceTint(fromRecipe.tint ?? "warm") as Parameters<
+    typeof resolveTintPalette
+  >[0];
+  const toTint = resolveFaceTint(toRecipe.tint ?? "warm") as Parameters<
+    typeof resolveTintPalette
+  >[0];
   const fromPalette = resolveTintPalette(fromTint, resolveToken);
   const toPalette =
     fromTint === toTint ? fromPalette : resolveTintPalette(toTint, resolveToken);
@@ -266,14 +271,14 @@ export function drawNativeAnimatedFace(
 
   renderGlyphLayer(true);
 
-  const allowsBlinkTo = toRecipe.eyes.every((e) => (e.shape ?? "orb") === "orb");
-  const allowsBlinkFrom = fromRecipe.eyes.every((e) => (e.shape ?? "orb") === "orb");
+  const allowsBlinkTo = toRecipe.eyes.every((e) => resolveFaceShape(e.shape ?? "orb") === "orb");
+  const allowsBlinkFrom = fromRecipe.eyes.every((e) => resolveFaceShape(e.shape ?? "orb") === "orb");
 
   for (let index = 0; index < 2; index++) {
     const fSpec = fromRecipe.eyes[index];
     const tSpec = toRecipe.eyes[index];
-    const fromShape = fSpec.shape ?? "orb";
-    const toShape = tSpec.shape ?? "orb";
+    const fromShape = resolveFaceShape(fSpec.shape ?? "orb");
+    const toShape = resolveFaceShape(tSpec.shape ?? "orb");
     const blendedScale = nativeLerp(u, fSpec.scale ?? 1, tSpec.scale ?? 1, transitioning);
 
     cx.save();

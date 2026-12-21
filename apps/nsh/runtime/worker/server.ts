@@ -130,6 +130,7 @@ export class WorkerRuntimeServer {
   }
 
   private _pet?: NyxiePet;
+  private _pictureCache: { query: string; caption: string; urls: string[]; index: number } | null = null;
   private _journal?: NyxieJournal;
   private _news?: NyxieNews;
 
@@ -192,6 +193,106 @@ export class WorkerRuntimeServer {
       /* defaults on first run */
     }
     return next;
+  }
+
+  petSettingsState(): typeof DEFAULT_PET_SETTINGS {
+    return { ...this.petEngine().settings };
+  }
+
+  setPetSettings(patch: Partial<typeof DEFAULT_PET_SETTINGS>): typeof DEFAULT_PET_SETTINGS {
+    const settings = this.petEngine().settings;
+    if (typeof patch.exploreEnabled === "boolean") settings.exploreEnabled = patch.exploreEnabled;
+    if (typeof patch.exploreRatio === "number" && Number.isFinite(patch.exploreRatio)) {
+      settings.exploreRatio = Math.max(0, Math.min(0.5, patch.exploreRatio));
+    }
+    if (typeof patch.techJunkie === "boolean") settings.techJunkie = patch.techJunkie;
+    if (typeof patch.visionNarrate === "boolean") settings.visionNarrate = patch.visionNarrate;
+    if (typeof patch.journalEnabled === "boolean") settings.journalEnabled = patch.journalEnabled;
+    if (typeof patch.soundOn === "boolean") settings.soundOn = patch.soundOn;
+    if (typeof patch.moveReminders === "boolean") settings.moveReminders = patch.moveReminders;
+    if (typeof patch.moveEveryMin === "number" && Number.isFinite(patch.moveEveryMin)) {
+      settings.moveEveryMin = Math.max(15, Math.min(240, Math.round(patch.moveEveryMin)));
+    }
+    if (typeof patch.eyeTint === "string" && patch.eyeTint.trim()) settings.eyeTint = patch.eyeTint.trim();
+    if (typeof patch.eyeStyle === "string" && patch.eyeStyle.trim()) settings.eyeStyle = patch.eyeStyle.trim();
+    this.savePetSettings(settings);
+    return { ...settings };
+  }
+
+  /** Voice-initiated web picture search (Wikipedia first, Openverse fallback), rendered by the UI overlay. */
+  private async showPictureImpl(action: string, query?: string): Promise<string> {
+    if (action === "close") {
+      this._pictureCache = null;
+      emitEvent({ type: "picture.clear" } as any);
+      return "Put the picture away.";
+    }
+    if (action === "next") {
+      const cache = this._pictureCache;
+      if (!cache || cache.urls.length === 0) return "There is no picture up to advance.";
+      cache.index = (cache.index + 1) % cache.urls.length;
+      emitEvent({ type: "picture.show", request: { url: cache.urls[cache.index], caption: cache.caption, query: cache.query } } as any);
+      return `Showing another picture of ${cache.caption}.`;
+    }
+    const q = (query ?? "").trim();
+    if (!q) return "What should I look a picture of?";
+    const headers = { "User-Agent": "NyxieApp/1.2 (Nyx Studios; local companion app)" };
+    let urls: string[] = [];
+    let caption = q;
+    try {
+      const wiki = new URL("https://en.wikipedia.org/w/api.php");
+      wiki.searchParams.set("action", "query");
+      wiki.searchParams.set("generator", "search");
+      wiki.searchParams.set("gsrsearch", q);
+      wiki.searchParams.set("gsrlimit", "6");
+      wiki.searchParams.set("prop", "pageimages");
+      wiki.searchParams.set("piprop", "original|thumbnail");
+      wiki.searchParams.set("pithumbsize", "1200");
+      wiki.searchParams.set("format", "json");
+      const res = await fetch(wiki.toString(), { headers });
+      if (res.ok) {
+        const json: any = await res.json();
+        const pages = json?.query?.pages;
+        if (pages && typeof pages === "object") {
+          const list = Object.values(pages) as any[];
+          list.sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0));
+          for (const page of list) {
+            const src = page?.original?.source ?? page?.thumbnail?.source;
+            if (typeof src === "string" && /^https:\/\//i.test(src)) {
+              urls.push(src);
+              if (urls.length === 1 && typeof page?.title === "string") caption = page.title;
+            }
+            if (urls.length >= 5) break;
+          }
+        }
+      }
+    } catch {
+      /* fall through to Openverse */
+    }
+    if (urls.length === 0) {
+      try {
+        const ov = new URL("https://api.openverse.org/v1/images/");
+        ov.searchParams.set("q", q);
+        ov.searchParams.set("page_size", "8");
+        const res = await fetch(ov.toString(), { headers });
+        if (res.ok) {
+          const json: any = await res.json();
+          for (const item of Array.isArray(json?.results) ? json.results : []) {
+            const src = typeof item?.url === "string" ? item.url : "";
+            if (/\.(jpe?g|png|webp)(\?|$)/i.test(src)) {
+              urls.push(src);
+              if (urls.length === 1 && typeof item?.title === "string" && item.title.trim()) caption = item.title.trim();
+            }
+            if (urls.length >= 5) break;
+          }
+        }
+      } catch {
+        /* offline */
+      }
+    }
+    if (urls.length === 0) return `I could not find a picture of ${q} on the web right now.`;
+    this._pictureCache = { query: q, caption, urls, index: 0 };
+    emitEvent({ type: "picture.show", request: { url: urls[0], caption, query: q } } as any);
+    return `Showing ${caption}. Say next for another picture, or close to put it away.`;
   }
 
   private savePetSettings(settings: typeof DEFAULT_PET_SETTINGS): void {
@@ -611,6 +712,7 @@ export class WorkerRuntimeServer {
         this.nyxieSensesImpl(sense, opts),
       nyxiePet: (action: string, opts?: import("../voice/tools/nyxie-pet.js").NyxiePetToolOpts) =>
         this.nyxiePetImpl(action, opts),
+      showPicture: (action: string, query?: string) => this.showPictureImpl(action, query),
       controlBody: async (actionName: string, durationMs?: number, extra?: any) => {
         const receipt = await this.runtime.body.control(
           {
@@ -1292,6 +1394,7 @@ export class WorkerRuntimeServer {
       llmCatalog: this.runtime.agent.models.snapshot(),
       decision: this.runtime.decision.snapshot(),
       memoryDream: this.runtime.agent.memoryDreamSettings(),
+      petSettings: this.petSettingsState(),
       activeTasks: this.runtime.agent.activeTasks(),
       taskPage: this.runtime.agent.history.page(this.uiContext.taskPageOffset),
       workItems: this.runtime.workItems

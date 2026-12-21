@@ -5,6 +5,7 @@ import { createSetNyxieMode } from "./set-nyxie-mode.js";
 import { createStartWorkout } from "./start-workout.js";
 import { createNyxieSenses } from "./nyxie-senses.js";
 import { createNyxiePet } from "./nyxie-pet.js";
+import { createShowPicture } from "./show-picture.js";
 import { createPlayNyxieGame } from "./play-nyxie-game.js";
 import { createSetLooiExpression } from "./expression.js";
 import { createVoiceHomeTools } from "./home.js";
@@ -341,6 +342,7 @@ export function createVoiceToolDefinitions(
   if (host.startWorkout) push(createStartWorkout(host));
   if (host.nyxieSenses) push(createNyxieSenses(host));
   if (host.nyxiePet) push(createNyxiePet(host));
+  if (host.showPicture) push(createShowPicture(host));
   if (host.home) {
     for (const toolDef of createVoiceHomeTools(
       host.home.runtime,

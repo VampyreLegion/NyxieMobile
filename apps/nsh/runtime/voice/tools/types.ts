@@ -44,6 +44,7 @@ export interface VoiceToolHost {
   startWorkout?(action: string, routine?: string): Promise<string>;
   nyxieSenses?(sense: string, opts?: { days?: number; pattern?: string }): Promise<string>;
   nyxiePet?(action: string, opts?: import("./nyxie-pet.js").NyxiePetToolOpts): Promise<string>;
+  showPicture?(action: string, query?: string): Promise<string>;
   toolTraceContext?(callId: string): TraceContext | undefined;
   redactSecrets?(text: string): string;
   sessionId?: string;

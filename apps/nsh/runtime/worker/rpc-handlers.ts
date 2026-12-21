@@ -116,6 +116,10 @@ export async function dispatchWorkerRpc(
     case "agent.setMemoryDreamEnabled":
       runtime.agent.setMemoryDreamEnabled(Boolean(params.enabled), action());
       return runtime.agent.memoryDreamSettings();
+    case "agent.petSettings":
+      return server.petSettingsState();
+    case "agent.setPetSettings":
+      return server.setPetSettings((params.patch ?? {}) as any);
     case "agent.adoptConversationSession":
       runtime.agent.adoptConversationSession(String(params.sessionId), action());
       return { ok: true };

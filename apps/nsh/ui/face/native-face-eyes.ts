@@ -9,6 +9,7 @@ import {
   type NativeFaceChannels,
 } from "./native-face-motion";
 import { clamp, type TintPalette } from "./palette";
+import { resolveFaceShape } from "./face-style";
 
 export function fillLocalCircle(
   cx: CanvasRenderingContext2D,
@@ -160,7 +161,7 @@ export function drawLocalSingleEye(
   applyBlink: boolean,
   includeBrow: boolean,
 ): void {
-  const shape = spec.shape ?? "orb";
+  const shape = resolveFaceShape(spec.shape ?? "orb");
   const radius = 92;
   const eyeAlpha = mulCanvasNumbers(baseAlpha, spec.opacity ?? 1);
 

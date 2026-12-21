@@ -21,6 +21,7 @@ export interface RemoteProjectionState {
   llmCatalog: any;
   decision: any;
   memoryDream: any;
+  petSettings: any;
   activeTasks: any[];
   taskPage: any;
   taskDetails: Map<string, any>;
@@ -56,6 +57,7 @@ export function createRemoteProjectionState(initial: RuntimeHydrationPayload): R
     llmCatalog: initial.llmCatalog,
     decision: initial.decision,
     memoryDream: initial.memoryDream,
+    petSettings: initial.petSettings,
     activeTasks: [...(initial.activeTasks as any[])],
     taskPage: initial.taskPage,
     taskDetails: new Map(),
@@ -109,6 +111,8 @@ export function createRemoteRuntimeBridge(
     onVoiceExpression?: (request: any) => void;
     onVoiceUserSpeechStarted?: (interruptedSpeaking: boolean) => void;
     onVoiceSessionEnded?: () => void;
+    onPictureShow?: (request: any) => void;
+    onPictureClear?: () => void;
     onBodyChanged?: (configuration: any, status: any) => void;
     onBodyDockChanged?: (docked: boolean) => void;
     onHomeChanged?: (configuration: any, connection: any, dashboard?: any) => void;
@@ -269,6 +273,12 @@ export function createRemoteRuntimeBridge(
       case "voice.session_ended":
         callbacks.onVoiceSessionEnded?.();
         break;
+      case "picture.show":
+        callbacks.onPictureShow?.(ev.request);
+        break;
+      case "picture.clear":
+        callbacks.onPictureClear?.();
+        break;
       case "llm.catalog":
         state.llmCatalog = ev.snapshot;
         for (const cb of listeners.llmCatalog) cb(ev.snapshot);
@@ -315,6 +325,21 @@ export function createRemoteRuntimeBridge(
         void client.call("agent.setDefaultApprovalMode", { mode }).catch(() => {});
       },
       memoryDreamSettings: () => state.memoryDream,
+      petSettings: () => state.petSettings,
+      setPetSettings: (patch: any, action: any) => {
+        const prev = state.petSettings;
+        state.petSettings = { ...((state.petSettings ?? {}) as object), ...((patch ?? {}) as object) };
+        return client.call("agent.setPetSettings", { patch, action }).then(
+          (snap) => {
+            if (snap) state.petSettings = snap;
+            return state.petSettings;
+          },
+          (error) => {
+            state.petSettings = prev;
+            throw error;
+          },
+        );
+      },
       setMemoryDreamEnabled: (enabled: boolean, action: any) => {
         const prev = state.memoryDream;
         state.memoryDream = { ...(state.memoryDream ?? {}), enabled };

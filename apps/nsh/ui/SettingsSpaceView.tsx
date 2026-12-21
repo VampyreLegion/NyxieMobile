@@ -134,6 +134,44 @@ export function SettingsSpaceView(props: {
     </DeckSection>
   );
 
+  const percentItems = ["0", "5", "10", "20", "30", "50"].map((value) => ({
+    value,
+    title: `${value}%`,
+  }));
+  const moveItems = ["15", "30", "45", "60", "120", "240"].map((value) => ({
+    value,
+    title: `${value} min`,
+  }));
+  const tintItems = ["default", "warm", "ivory", "coral", "amber", "sage", "rose", "mist"].map(
+    (value) => ({
+      value,
+      title: value === "default" ? t("systemDefault") : value.charAt(0).toUpperCase() + value.slice(1),
+    }),
+  );
+  const shapeItems = ["default", "orb", "line"].map((value) => ({
+    value,
+    title: value === "default" ? t("systemDefault") : value.charAt(0).toUpperCase() + value.slice(1),
+  }));
+
+  const renderNyxiePersonalityCard = () => {
+    const ps = () => props.store.petSettings();
+    const busy = !props.store.ready();
+    return (
+      <DeckSection testID="settings-nyxie-personality" title={t("nyxiePersonalityCard")}>
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-explore-toggle" label={t("nyxieExploreToggle")} checked={ps().exploreEnabled} disabled={busy} onChange={(checked) => props.store.setPetSetting("exploreEnabled", checked)} />
+        <SelectField compact={true} testID="nyxie-explore-ratio" accessibilityLabel={t("nyxieExploreRatio")} items={percentItems} value={String(Math.round(ps().exploreRatio * 100))} onChange={(next) => props.store.setPetSetting("exploreRatio", Number(next) / 100)} />
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-techjunkie-toggle" label={t("nyxieTechJunkie")} checked={ps().techJunkie} disabled={busy} onChange={(checked) => props.store.setPetSetting("techJunkie", checked)} />
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-vision-toggle" label={t("nyxieVisionNarrate")} checked={ps().visionNarrate} disabled={busy} onChange={(checked) => props.store.setPetSetting("visionNarrate", checked)} />
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-journal-toggle" label={t("nyxieJournal")} checked={ps().journalEnabled} disabled={busy} onChange={(checked) => props.store.setPetSetting("journalEnabled", checked)} />
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-sound-toggle" label={t("nyxieSound")} checked={ps().soundOn} disabled={busy} onChange={(checked) => props.store.setPetSetting("soundOn", checked)} />
+        <SwitchRow variant="flat" showDivider={true} testID="nyxie-move-toggle" label={t("nyxieMoveReminders")} checked={ps().moveReminders} disabled={busy} onChange={(checked) => props.store.setPetSetting("moveReminders", checked)} />
+        <SelectField compact={true} testID="nyxie-move-every" accessibilityLabel={t("nyxieMoveEvery")} items={moveItems} value={String(ps().moveEveryMin)} onChange={(next) => props.store.setPetSetting("moveEveryMin", Number(next))} />
+        <SelectField compact={true} testID="nyxie-eye-tint" accessibilityLabel={t("nyxieEyeTint")} items={tintItems} value={ps().eyeTint} onChange={(next) => props.store.setPetSetting("eyeTint", next)} />
+        <SelectField compact={true} testID="nyxie-eye-shape" accessibilityLabel={t("nyxieEyeShape")} items={shapeItems} value={ps().eyeStyle} onChange={(next) => props.store.setPetSetting("eyeStyle", next)} />
+      </DeckSection>
+    );
+  };
+
   const renderSystemPermissionsCard = () => (
     <DeckSection
       testID="settings-system-permissions"
@@ -275,12 +313,13 @@ export function SettingsSpaceView(props: {
       <View class="flex-1 min-w-0 min-h-0">
         <Scroll class="flex-1 min-h-0" contentClass="gap-3 pb-3">
           {renderDisplayCard()}
+          {renderNyxiePersonalityCard()}
           {renderSystemPermissionsCard()}
           <View class="rounded-2xl border border-border bg-card p-4">
             <Text class="text-foreground text-sm font-bold">Nyxie</Text>
             <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
               {/* keep in sync with nsh.json version+build */}
-              v1.2.0 · build 2026122003 · Nyx Studios local build — automatic updates are disabled
+              v1.2.1 · build 2026122004 · Nyx Studios local build — automatic updates are disabled
             </Text>
           </View>
         </Scroll>

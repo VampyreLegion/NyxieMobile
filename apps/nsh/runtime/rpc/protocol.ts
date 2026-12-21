@@ -55,6 +55,8 @@ export type RuntimeDeltaEvent =
   | { readonly type: "voice.expression"; readonly request: unknown }
   | { readonly type: "voice.user_speech_started"; readonly interruptedSpeaking: boolean }
   | { readonly type: "voice.session_ended" }
+  | { readonly type: "picture.show"; readonly request: unknown }
+  | { readonly type: "picture.clear" }
   | { readonly type: "llm.catalog"; readonly snapshot: unknown }
   | { readonly type: "llm.oauth_event"; readonly event: unknown }
   | { readonly type: "decision.changed"; readonly snapshot: unknown }
@@ -77,6 +79,7 @@ export interface RuntimeHydrationPayload {
   readonly llmCatalog: unknown;
   readonly decision: unknown;
   readonly memoryDream: unknown;
+  readonly petSettings?: unknown;
   readonly activeTasks: unknown[];
   readonly taskPage: unknown;
   readonly workItems: unknown[];
