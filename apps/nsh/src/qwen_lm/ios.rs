@@ -6,7 +6,7 @@ use std::os::raw::{c_char, c_float, c_int, c_void};
 use std::sync::Mutex;
 use std::time::Instant;
 
-extern "C" {
+unsafe extern "C" {
     fn looi_qwen_available() -> c_int;
     fn looi_qwen_load(path: *const c_char, n_ctx: c_int, n_gpu_layers: c_int) -> c_int;
     fn looi_qwen_unload();
@@ -26,7 +26,7 @@ extern "C" {
 static ENGINE: Mutex<()> = Mutex::new(());
 
 fn last_error() -> String {
-    unsafe { CStr::from_ptr(loi_qwen_last_error()).to_string_lossy().into_owned() }
+    unsafe { CStr::from_ptr(looi_qwen_last_error()).to_string_lossy().into_owned() }
 }
 
 extern "C" fn collect_piece(piece: *const c_char, user: *mut c_void) {
