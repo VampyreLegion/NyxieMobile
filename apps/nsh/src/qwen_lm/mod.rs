@@ -19,11 +19,11 @@ pub fn is_available_sync() -> bool {
 pub async fn status() -> Result<serde_json::Value, String> {
     tokio::task::spawn_blocking(platform::status_json)
         .await
-        .map_err(|err| format!("ERR_QWEN_TASK: {err}"))
+        .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?
 }
 
 pub async fn load(path: String, n_ctx: Option<i32>, gpu_layers: Option<i32>) -> Result<serde_json::Value, String> {
-    tokio::task::spawn_blocking(move || platform::load(path, n_ctx, gpu_layers))
+    tokio::task::spawn_blocking(move || platform::load(path, n_ctx, gpu_layers))?
         .await
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?
 }
@@ -33,7 +33,7 @@ pub async fn chat(
     max_tokens: Option<i32>,
     temperature: Option<f32>,
 ) -> Result<serde_json::Value, String> {
-    tokio::task::spawn_blocking(move || platform::chat(messages, max_tokens, temperature))
+    tokio::task::spawn_blocking(move || platform::chat(messages, max_tokens, temperature))?
         .await
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?
 }
@@ -42,5 +42,5 @@ pub async fn unload() -> Result<(), String> {
     tokio::task::spawn_blocking(platform::unload)
         .await
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?;
-    Ok(())
+    Ok(())?
 }
