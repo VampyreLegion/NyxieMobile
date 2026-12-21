@@ -511,6 +511,8 @@ export const extraZh = {
   cascadedAsrCloudMissingHint: "请填写云端 ASR API Key 后即可开始对话",
   cascadedAsrNeedModelOrCloudPrompt: "端侧识别需先下载 SenseVoiceSmall INT8（约 241 MB），或配置云端 ASR 密钥后直接开聊",
   cascadedAsrSwitchToCloud: "改用云端 ASR",
+  voiceCascadedInterruptibleTitle: "Interruptible chat",
+  voiceCascadedInterruptibleHint: "Talk over her mid-sentence. Turn off near a TV or in a noisy room - she finishes every sentence, then listens.",
   cascadedAsrSaveSettings: "保存识别配置",
   cascadedAsrSavedToast: "识别配置已保存",
   cascadedLlmSection: "对话模型",
