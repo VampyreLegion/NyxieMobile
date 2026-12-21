@@ -311,6 +311,20 @@ export function createWorkerCalendarHost() {
   };
 }
 
+export function createWorkerAfmHost() {
+  return {
+    isAvailable: () => callSync<boolean>("afm", "isAvailable"),
+    availability: () =>
+      callAsync<{ available?: boolean; reason?: string }>("afm", "availability").then((snap) => ({
+        available: snap?.available === true,
+        reason: String(snap?.reason ?? ""),
+      })),
+    ask: (prompt: string, instructions: string) =>
+      callAsync<string>("afm", "ask", { prompt, instructions }),
+    reset: () => callAsync<void>("afm", "reset"),
+  };
+}
+
 export function createWorkerLaunchHost() {
   return {
     canOpen: (url: string) => callSync<boolean>("launch", "canOpen", { url }),

@@ -187,6 +187,44 @@ fn main() {
             .flag("-fblocks")
             .flags(ui_utilities_flags.iter().map(String::as_str))
             .compile("looi_calendar_native");
+        // Apple Foundation Models bridge: build the Swift shim as a static
+        // library (plain C entrypoints, see native/swift/LocalBrain.swift) and
+        // link it with the ABI-stable Swift runtime shipped by iOS.
+        println!("cargo:rerun-if-changed=native/swift/LocalBrain.swift");
+        let afm_sdk_path = String::from_utf8_lossy(
+            &std::process::Command::new("xcrun")
+                .args(["--sdk", "iphoneos", "--show-sdk-path"])
+                .output()
+                .expect("xcrun --sdk iphoneos --show-sdk-path")
+                .stdout,
+        )
+        .trim()
+        .to_owned();
+        let afm_out_dir = std::env::var("OUT_DIR").expect("OUT_DIR");
+        let afm_status = std::process::Command::new("xcrun")
+            .args([
+                "--sdk",
+                "iphoneos",
+                "swiftc",
+                "-target",
+                "arm64-apple-ios15.0",
+                "-O",
+                "-parse-as-library",
+                "-emit-library",
+                "-static",
+                "-o",
+                &format!("{afm_out_dir}/libafm_bridge.a"),
+                "native/swift/LocalBrain.swift",
+            ])
+            .status()
+            .expect("swiftc native/swift/LocalBrain.swift");
+        assert!(afm_status.success(), "swiftc failed to build libafm_bridge.a");
+        println!("cargo:rustc-link-search=native={afm_out_dir}");
+        println!("cargo:rustc-link-lib=static=afm_bridge");
+        println!("cargo:rustc-link-lib=framework=FoundationModels");
+        if !afm_sdk_path.is_empty() {
+            println!("cargo:rustc-link-search=native={afm_sdk_path}/usr/lib/swift");
+        }
         cc::Build::new()
             .file("native/ios/LocationNative.m")
             .flag("-fobjc-arc")

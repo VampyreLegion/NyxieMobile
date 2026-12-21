@@ -716,6 +716,8 @@ export const extraZh = {
   installNeedsAppHint: "这个请求需要它。点一下即可打开 App Store 页面，在那里轻按获取即可。",
   installGetBtn: "获取 {app}",
   installLaterBtn: "暂不",
+  afmTest: "苹果本地大脑 (AFM) 测试",
+  afmTestSummary: "检测 Apple Foundation Models 并向它提一个问题——本机运行,无网络。",
 } as const;
 export const extraEn: Record<keyof typeof extraZh, string> = {
   textModels: "Text models",
@@ -1436,4 +1438,6 @@ export const extraEn: Record<keyof typeof extraZh, string> = {
   installNeedsAppHint: "You need it for this. One tap opens its App Store page — hit Get there.",
   installGetBtn: "Get {app}",
   installLaterBtn: "Not now",
+  afmTest: "Apple local brain (AFM) test",
+  afmTestSummary: "Checks Apple Foundation Models and asks it one question — on-device, no network.",
 };

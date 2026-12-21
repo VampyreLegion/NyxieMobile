@@ -20,6 +20,7 @@ mod launch_native;
     all(any(target_os = "android", target_os = "ios"), target_arch = "aarch64")
 ))]
 mod linux_shell;
+mod local_brain;
 mod location_native;
 mod login_browser;
 mod oauth_safari;

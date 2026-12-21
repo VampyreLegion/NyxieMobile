@@ -1060,6 +1060,7 @@ export function createAppStore() {
     kind: string;
     query: string;
   } | null>(null);
+  const afmTestResult = signal<string | null>(null);
   const composeRequestNonce = signal(0);
   const syncFaceVisualState = () => {
     const next = driver.getState();
@@ -2683,6 +2684,32 @@ export function createAppStore() {
     },
     pictureOverlay: () => pictureOverlay(),
     installSuggestion: () => installSuggestion(),
+    afmTestResult: () => afmTestResult(),
+    runAfmTest() {
+      if (!runtime) {
+        fail(new Error("@looi:runtimeLocalStorageIsNotReady"));
+        return;
+      }
+      afmTestResult.set("…");
+      void Promise.resolve(runtime.agent.afmTest() as unknown as Promise<{
+        available?: boolean;
+        reply?: string;
+        reason?: string;
+      }>)
+        .then((result) => {
+          if (!alive) return;
+          if (result?.available && result.reply) {
+            afmTestResult.set(`AFM online: ${result.reply}`);
+          } else if (result?.available) {
+            afmTestResult.set(`AFM available but ask failed: ${result.reason ?? "unknown"}`);
+          } else {
+            afmTestResult.set(`AFM unavailable: ${result?.reason ?? "unknown"}`);
+          }
+        })
+        .catch((error) => {
+          if (alive) afmTestResult.set(`AFM test failed: ${String(error)}`);
+        });
+    },
     dismissPicture() {
       pictureOverlay.set(null);
     },

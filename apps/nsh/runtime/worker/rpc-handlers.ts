@@ -120,6 +120,8 @@ export async function dispatchWorkerRpc(
       return server.petSettingsState();
     case "agent.setPetSettings":
       return server.setPetSettings((params.patch ?? {}) as any);
+    case "agent.afmTest":
+      return await server.afmTestImpl();
     case "agent.openAppStore":
       return server.openAppStoreImpl(String(params.appId ?? ""));
     case "agent.adoptConversationSession":

@@ -33,6 +33,7 @@ import {
   createWorkerDevelopmentPackages,
   createWorkerDeviceCameraHost,
   createWorkerDeviceMotionHost,
+  createWorkerAfmHost,
   createWorkerEmbodiedWebRtcHost,
   createWorkerLaunchHost,
   createWorkerLanRoomHost,
@@ -85,6 +86,7 @@ export class WorkerRuntimeServer {
   readonly scheduleHost = createWorkerScheduleHost();
   readonly calendarHost = createWorkerCalendarHost();
   readonly launchHost = createWorkerLaunchHost();
+  readonly afmHost = createWorkerAfmHost();
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
   readonly locationHost = createWorkerLocationHost();
   readonly wellnessHost = createWorkerWellnessHost();
@@ -268,6 +270,22 @@ export class WorkerRuntimeServer {
       action: query ? `search:${query}` : "open-home",
       ...(opened ? {} : { hint: `${installed.name} is installed but did not open — try again or open it manually.` }),
     });
+  }
+
+  async afmTestImpl(): Promise<{ available: boolean; reply?: string; reason?: string }> {
+    const availability = await this.afmHost.availability();
+    if (!availability.available) {
+      return { available: false, reason: availability.reason || "unavailable" };
+    }
+    try {
+      const reply = await this.afmHost.ask(
+        "Reply with one short cheerful sentence confirming your local brain is online.",
+        "You are Nyxie, the cheerful companion of a small robot named Looi, chatting on the user's iPhone. Keep replies to one or two spoken sentences.",
+      );
+      return { available: true, reply };
+    } catch (error) {
+      return { available: true, reason: String(error) };
+    }
   }
 
   openAppStoreImpl(appId: string): { ok: boolean } {

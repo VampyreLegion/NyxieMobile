@@ -329,6 +329,7 @@ export function createRemoteRuntimeBridge(
         void client.call("agent.setDefaultApprovalMode", { mode }).catch(() => {});
       },
       memoryDreamSettings: () => state.memoryDream,
+      afmTest: () => client.call("agent.afmTest", {}),
       openAppStore: (appId: string) => client.call("agent.openAppStore", { appId }),
       petSettings: () => state.petSettings,
       setPetSettings: (patch: any, action: any) => {

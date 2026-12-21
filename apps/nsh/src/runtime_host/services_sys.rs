@@ -57,6 +57,7 @@ impl SysServices {
             "ble" => self.call_ble_sync(method, args),
             "schedule" => self.call_schedule_sync(method, args),
             "calendar" => self.call_calendar_sync(method, args),
+            "afm" => Ok(json!(crate::local_brain::is_available_sync())),
             "launch" => self.call_launch_sync(method, args),
             "update" => self.call_update_sync(method, args),
             "lan_room" => self.call_lan_room_sync(method, args),
@@ -99,6 +100,22 @@ impl SysServices {
                     Ok(Value::Null)
                 }
                 _ => Err(format!("ERR_UNKNOWN_METHOD: calendar.{method}")),
+            },
+            "afm" => match method.as_str() {
+                "availability" => {
+                    let (available, reason) = crate::local_brain::availability().await;
+                    Ok(json!({ "available": available, "reason": reason }))
+                }
+                "ask" => {
+                    let prompt = str_arg(&args, "prompt")?;
+                    let instructions = str_arg(&args, "instructions")?;
+                    Ok(json!(crate::local_brain::ask(prompt, instructions).await?))
+                }
+                "reset" => {
+                    crate::local_brain::reset().await;
+                    Ok(Value::Null)
+                }
+                _ => Err(format!("ERR_UNKNOWN_METHOD: afm.{method}")),
             },
             "update" => match method.as_str() {
                 "openInstallPermissionSettings" => Ok(json!(

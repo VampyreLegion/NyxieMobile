@@ -35,6 +35,16 @@ export function DeveloperToolsView(props: {
               </View>
               <ActionIcon name="move_right" size={18} tone="foreground" />
             </Button>
+            <Button testID="run-afm-test" accessibilityLabel={t("afmTest")} onPress={() => props.store.runAfmTest()}
+              class="mt-3 min-h-16 flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 active:bg-muted focus:border-ring">
+              <View class="flex-1 gap-1">
+                <Text class="text-base text-foreground font-semibold">{t("afmTest")}</Text>
+                <Text class="text-sm text-muted-foreground">
+                  {props.store.afmTestResult() ?? t("afmTestSummary")}
+                </Text>
+              </View>
+              <ActionIcon name="move_right" size={18} tone="foreground" />
+            </Button>
           </View>
         </View>
       }>
