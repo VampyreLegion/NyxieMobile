@@ -207,7 +207,7 @@ fn main() {
                 "iphoneos",
                 "swiftc",
                 "-target",
-                "arm64-apple-ios15.0",
+                "arm64-apple-ios26.0",
                 "-O",
                 "-parse-as-library",
                 "-emit-library",
@@ -221,9 +221,21 @@ fn main() {
         assert!(afm_status.success(), "swiftc failed to build libafm_bridge.a");
         println!("cargo:rustc-link-search=native={afm_out_dir}");
         println!("cargo:rustc-link-lib=static=afm_bridge");
-        println!("cargo:rustc-link-lib=framework=FoundationModels");
+        // FoundationModels itself is auto-linked (weakly) by the Swift object's
+        // linker pragmas — do NOT force -framework here or iOS < 26 cannot launch.
+        // The shim targets iOS 26 natively: Xcode 26's SDK ships no
+        // swiftCompatibility56 back-deployment dylibs, and the only deployment
+        // target that matters (Legion's phone) runs iOS 27.2.
+        // Swift 6 toolchains emit back-deployment force-loads against versioned
+        // compatibility dylibs living in $(SDK)/usr/lib/swift-5.x subdirectories.
         if !afm_sdk_path.is_empty() {
             println!("cargo:rustc-link-search=native={afm_sdk_path}/usr/lib/swift");
+            for compat in ["swift-5.1", "swift-5.2", "swift-5.3", "swift-5.4", "swift-5.5", "swift-5.6", "swift-5.7", "swift-5.8", "swift-5.9", "swift-6.0"] {
+                let dir = format!("{afm_sdk_path}/usr/lib/{compat}");
+                if std::path::Path::new(&dir).exists() {
+                    println!("cargo:rustc-link-search=native={dir}");
+                }
+            }
         }
         cc::Build::new()
             .file("native/ios/LocationNative.m")
