@@ -7,6 +7,7 @@ import {
 import type { LangfuseTracer, TraceContext, VoiceConversationMessage } from "@super-looi/runtime/telemetry";
 import { cascadedLlmGenerationAttributes } from "./trace.js";
 import type { LlmModelManager } from "../../agent/models.js";
+import { getSharedWorkerAfmHost } from "../../worker/native-adapters.js";
 import type { Vault } from "../../vault.js";
 import type { CascadedLlmOverride } from "../credentials.js";
 import { voiceInstructions } from "../prompts.js";
@@ -512,9 +513,42 @@ export async function prewarmCascadedLlm(options: {
  * Streams a cascaded foreground voice LLM turn via `LlmModelManager` / `@earendil-works/pi-ai`,
  * suppressing reasoning for low TTFT and executing multi-round voice tool calls.
  */
+
+/** Voice-lane on-device brain script. Keep this string STABLE: the AFM session cache keys on it. */
+export const AFM_VOICE_INSTRUCTIONS =
+  "You are Nyxie, the cheerful voice companion of a small robot named Looi, chatting live in voice mode. " +
+  "Reply with one or two natural spoken sentences in plain text only \u2014 no Markdown, no lists, no code, no stage directions. " +
+  "Always answer in the same language the user writes in; when no language is evident, answer in English. " +
+  "If the request needs files, the smart home, the robot body, live information (weather, news, times), or your long-term memory, " +
+  "start your reply with the single word ESCALATE.";
+
 export async function runCascadedLlmTurn(
   options: RunCascadedLlmTurnOptions,
 ): Promise<CascadedLlmTurnResult> {
+  // Local-first reflex lane (Legion 2026-12-21): try the on-device Apple Foundation
+  // Models brain BEFORE the bound remote model. If it cannot help (needs tools, robot,
+  // home, live info or long-term memory) it answers "ESCALATE ..." and the remote brain
+  // below takes the turn. Any AFM error also falls through to the remote brain.
+  try {
+    const afm = getSharedWorkerAfmHost();
+    const afmAvail = await afm.availability();
+    if (afmAvail.available) {
+      const localReply = await afm.ask(options.userText, AFM_VOICE_INSTRUCTIONS);
+      if (localReply && !localReply.trimStart().startsWith("ESCALATE")) {
+        options.onTextDelta(localReply);
+        return {
+          text: localReply,
+          toolCallsExecuted: 0,
+          providerId: "apple-foundation",
+          modelId: "afm-on-device",
+          stopReason: "stop",
+        };
+      }
+    }
+  } catch {
+    // AFM unavailable or drifted mid-stream: the remote brain takes this turn.
+  }
+
   const { registry, model, secrets } = resolveRegistryAndModel(options);
   const redact =
     !options.redactSecrets && secrets.length === 0

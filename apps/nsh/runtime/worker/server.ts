@@ -33,7 +33,7 @@ import {
   createWorkerDevelopmentPackages,
   createWorkerDeviceCameraHost,
   createWorkerDeviceMotionHost,
-  createWorkerAfmHost,
+  createWorkerAfmHost, getSharedWorkerAfmHost,
   createWorkerEmbodiedWebRtcHost,
   createWorkerLaunchHost,
   createWorkerLanRoomHost,
@@ -86,7 +86,7 @@ export class WorkerRuntimeServer {
   readonly scheduleHost = createWorkerScheduleHost();
   readonly calendarHost = createWorkerCalendarHost();
   readonly launchHost = createWorkerLaunchHost();
-  readonly afmHost = createWorkerAfmHost();
+  readonly afmHost = getSharedWorkerAfmHost();
   readonly deviceCameraHost = createWorkerDeviceCameraHost();
   readonly locationHost = createWorkerLocationHost();
   readonly wellnessHost = createWorkerWellnessHost();

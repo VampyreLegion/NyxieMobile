@@ -311,6 +311,14 @@ export function createWorkerCalendarHost() {
   };
 }
 
+let sharedWorkerAfmHost: ReturnType<typeof createWorkerAfmHost> | undefined;
+
+/** Process-wide AFM host so every lane (settings card, voice, agent) shares one session. */
+export function getSharedWorkerAfmHost() {
+  if (!sharedWorkerAfmHost) sharedWorkerAfmHost = createWorkerAfmHost();
+  return sharedWorkerAfmHost;
+}
+
 export function createWorkerAfmHost() {
   return {
     isAvailable: () => callSync<boolean>("afm", "isAvailable"),
