@@ -297,8 +297,8 @@ export class WorkerRuntimeServer {
     try {
       const st = await this.qwenLmHost.status();
       return { available: st.available === true, loaded: st.loaded === true };
-    } catch {
-      return { available: false, loaded: false };
+    } catch (error) {
+      return { available: false, loaded: false, error: String(error) } as unknown as { available: boolean; loaded: boolean };
     }
   }
 

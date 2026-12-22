@@ -61,9 +61,16 @@ int looi_qwen_chat(const char * const * roles, const char * const * contents, in
     if (need <= 0) { free(prompt); set_err("tokenize probe failed"); return -6; }
     llama_token * tbuf = malloc(sizeof(llama_token) * (size_t)(need + 8));
     if (!tbuf) { free(prompt); set_err("OOM tokens"); return -7; }
-    int n_tok = llama_tokenize(vocab, prompt, (int)strlen(prompt), tbuf, need + 8, true, true);
+    int n_tok = llama_tokenize(vocab, prompt, (int)strlen(prompt), tbuf, need + 8, /*add_special=*/true, true);
     free(prompt);
     if (n_tok <= 0) { free(tbuf); set_err("tokenize failed"); return -8; }
+    /* Belt-and-braces: llama_batch_get_one never injects BOS itself; add it when
+     * the vocab wants it and tokenize did not (guarded; no-ops for Qwen BPE). */
+    if (llama_vocab_get_add_bos(vocab) && n_tok + 1 < need + 8 && tbuf[0] != llama_vocab_bos(vocab)) {
+        memmove(tbuf + 1, tbuf, sizeof(llama_token) * (size_t)n_tok);
+        tbuf[0] = llama_vocab_bos(vocab);
+        n_tok++;
+    }
 
     llama_memory_seq_rm(llama_get_memory(g_ctx), 0, -1, -1);
     struct llama_batch nb = llama_batch_get_one(tbuf, n_tok);

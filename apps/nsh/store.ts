@@ -2697,9 +2697,11 @@ export function createAppStore() {
       void Promise.resolve(runtime.agent.qwenStatus() as unknown as Promise<{ available?: boolean; loaded?: boolean } | null>)
         .then((snap) => {
           if (!alive) return;
+          const serr = (snap as { error?: string } | null)?.error;
           qwenStatusResult.set(
             snap?.loaded ? "Qwen3 loaded — engine live on-device"
               : snap?.available ? "Engine ready. Download Qwen3-VL-4B when you want offline brain."
+              : serr ? `Engine not available: ${serr}`
               : "Engine not available on this device",
           );
         })
@@ -2742,7 +2744,12 @@ export function createAppStore() {
       void Promise.resolve((runtime.agent as unknown as { qwenTest: (p?: string) => Promise<{ text?: string; tokPerSec?: number } | null> }).qwenTest())
         .then((res) => {
           if (!alive) return;
-          qwenTestResult.set(res?.text ? `Qwen3 local (${res.tokPerSec ?? "?"} tok/s): ${res.text}` : "Qwen3 returned nothing");
+          const terr = (res as { error?: string; ok?: boolean } | null)?.error;
+          qwenTestResult.set(res?.text
+            ? `Qwen3 local (${res.tokPerSec ?? "?"} tok/s): ${res.text}`
+            : terr ? `Qwen3 error: ${terr}`
+            : res && res.ok === false ? "Qwen3 call failed (no detail)"
+            : "Qwen3 returned nothing");
         })
         .catch((error) => { if (alive) qwenTestResult.set(`Qwen test failed: ${String(error)}`); });
     },
