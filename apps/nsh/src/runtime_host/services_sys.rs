@@ -19,6 +19,7 @@ pub(crate) struct SysServices {
     pub(crate) calendar: Arc<CalendarHost>,
     pub(crate) update: Arc<AppUpdateHost>,
     pub(crate) lan_room: Arc<LanRoomHost>,
+    data_dir: std::path::PathBuf,
 }
 
 impl SysServices {
@@ -29,6 +30,7 @@ impl SysServices {
         let calendar = Arc::new(CalendarHost::new());
         let update = Arc::new(AppUpdateHost::from_data_dir(Some(data_dir)));
         let lan_room = Arc::new(LanRoomHost::new());
+        let data_dir = data_dir.to_path_buf();
         Ok(Self {
             vault,
             ble,
@@ -36,6 +38,7 @@ impl SysServices {
             calendar,
             update,
             lan_room,
+            data_dir,
         })
     }
 
@@ -122,9 +125,36 @@ impl SysServices {
                 _ => Err(format!("ERR_UNKNOWN_METHOD: afm.{method}")),
             },
             "localLm" => match method.as_str() {
-                "status" => Ok(crate::qwen_lm::status().await?),
+                "status" => {
+                    let mut st = crate::qwen_lm::status().await?;
+                    let staged = self
+                        .data_dir
+                        .join("com.superlooi.app/node-compat/files/home/voice-models/Qwen3VL-4B-Instruct-Q4_K_M.gguf");
+                    if let Some(obj) = st.as_object_mut() {
+                        obj.insert("stagedModel".to_string(), serde_json::json!({
+                            "present": staged.is_file(),
+                            "bytes": staged.metadata().map(|m| m.len()).unwrap_or(0),
+                            "path": staged.to_string_lossy(),
+                        }));
+                    }
+                    Ok(st)
+                }
                 "load" => {
                     let path = str_arg(&args, "path")?;
+                    // Stage 1 Nyxie: guest-style /home paths map to the node-compat
+                    // files/home tree under the app data dir so the native engine can open them.
+                    let path = if let Some(rest) = path.strip_prefix("/home/") {
+                        self.data_dir
+                            .join("com.superlooi.app")
+                            .join("node-compat")
+                            .join("files")
+                            .join("home")
+                            .join(rest)
+                            .to_string_lossy()
+                            .into_owned()
+                    } else {
+                        path
+                    };
                     let n_ctx = args.get("nCtx").and_then(|v| v.as_i64()).map(|v| v as i32);
                     let gpu_layers = args.get("gpuLayers").and_then(|v| v.as_i64()).map(|v| v as i32);
                     Ok(crate::qwen_lm::load(path, n_ctx, gpu_layers).await?)
