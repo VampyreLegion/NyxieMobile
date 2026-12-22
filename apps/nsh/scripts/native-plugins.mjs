@@ -223,7 +223,7 @@ export function signIos(args) {
 }
 
 export const ANDROID_RELEASE_SIGNER_SHA256 =
-  "6f1bc9c9ba675e8002a9b38b541c744af31cf0c5aa9ebf9aff156bb1b3915ded";
+  "8df84bdc43d7bbcf3a2ca1a18f52b4c29507ea6967baa217e508d15c7938d4d2";
 
 const SIGNER_SHA256_LINE =
   /^(?:Signer (?:#\d+|\([^\r\n]+\))|V\d+(?:\.\d+)? (?:Hybrid (?:Classical|PQC) )?Signer(?: #\d+)?:(?: \([^\r\n]+\))?) certificate SHA-256 digest: ([0-9a-fA-F]{64})\r?$/gm;
