@@ -275,7 +275,7 @@ export class MobileRuntime {
         isClosed: () => this.closed,
         customPrompt: SUPER_LOOI_CUSTOM_PROMPT,
         systemPrompt: SUPER_LOOI_APP_INSTRUCTIONS,
-        additionalTools: [createGitHubPrStatusTool({ vault: this.vault })],
+        additionalTools: [], // local-AI-only: GitHub PR tool (online dev tool) unregistered
         approvalRequiredTools: ["control_home_device"],
         resolveTaskTools: (context) => {
           const pluginContribution = this.plugins.contribution({

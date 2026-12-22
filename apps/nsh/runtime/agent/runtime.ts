@@ -75,6 +75,8 @@ export class AgentRuntime {
   private closed = false;
 
   constructor(private readonly options: AgentRuntimeOptions) {
+    // Local-AI-only: boot = load the pre-provisioned on-device brain.
+    void this.autoLoadLocalBrain();
     this.models = new LlmModelManager({
       vault: options.vault,
       catalog: options.catalog,
@@ -347,52 +349,19 @@ export class AgentRuntime {
     }
   }
 
-  qwenDownload(_modelDir: string): Promise<{ ok: boolean; error?: string }> {
-    const native = (globalThis as { __looi_native_sync?: (s: string, m: string, a?: string) => string }).__looi_native_sync;
-    if (!native) return Promise.resolve({ ok: false, error: "native bridge unavailable" });
-    const baseDir = (this.options as { cascadedModelsDir?: string }).cascadedModelsDir ?? "";
-    if (!baseDir) return Promise.resolve({ ok: false, error: "models dir unavailable" });
-    const request = {
-      modelId: "qwen3vl",
-      baseDir,
-      files: [
-        { name: "Qwen3VL-4B-Instruct-Q4_K_M.gguf", size: 2497281664, sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a", urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf"] },
-        { name: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf", size: 453974304, sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d", urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"] },
-      ],
-    };
+  /** Local-AI-only (Legion 2026-12-22): the brain ships PRE-PROVISIONED on the
+   * device (adb push — see nsh.json staging + services_sys qwen candidates); the
+   * app never downloads. Boot loads the weights silently so chat is warm before
+   * the first turn. No network on this path. */
+  private async autoLoadLocalBrain(): Promise<void> {
     try {
-      native("audio", "startModelDownload", JSON.stringify(request));
+      const r = await this.qwenEnsureLoaded("");
+      if (!r.loaded) {
+        console.warn(`[nyxie] local brain did not load: ${r.error ?? "unknown"}`);
+      }
     } catch (error) {
-      return Promise.resolve({ ok: false, error: String(error) });
+      console.warn(`[nyxie] local brain autoload failed: ${String(error)}`);
     }
-    const deadline = Date.now() + 10 * 60 * 60 * 1000;
-    return new Promise((resolve) => {
-      const tick = () => {
-        let snap: Record<string, unknown> = {};
-        try {
-          snap = JSON.parse(native("audio", "pollModelDownload", "qwen3vl")) as Record<string, unknown>;
-        } catch (error) {
-          resolve({ ok: false, error: String(error) });
-          return;
-        }
-        const state = String(snap?.state ?? "");
-        if (state === "ready") {
-          resolve({ ok: true });
-          return;
-        }
-        if (state === "error" || state === "cancelled" || state === "idle") {
-          resolve({ ok: false, error: String(snap?.error ?? snap?.message ?? `download ${state}`) });
-          return;
-        }
-        if (Date.now() > deadline) {
-          try { native("audio", "cancelModelDownload", "qwen3vl"); } catch { /* best effort */ }
-          resolve({ ok: false, error: "download timed out" });
-          return;
-        }
-        setTimeout(tick, 2000);
-      };
-      setTimeout(tick, 2000);
-    });
   }
 
   async qwenEnsureLoaded(_modelDir: string): Promise<{ loaded: boolean; error?: string }> {

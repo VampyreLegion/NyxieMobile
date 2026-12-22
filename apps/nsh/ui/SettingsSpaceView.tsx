@@ -333,14 +333,12 @@ export function SettingsSpaceView(props: {
     <DeckSection testID="settings-qwen-brain-card" title="Qwen3 local brain (on-device)">
       <View class="gap-1.5">
         <Text testID="settings-brain-mode-value" class="text-foreground text-sm font-semibold">
-          {props.store.brainMode() === "local"
-            ? "Nyxie's brain: Local AI — Qwen3 on this iPhone (offline)"
-            : "Nyxie's brain: Nyx server — Prime on the GB10"}
+          {"Nyxie's brain: Local AI — Qwen3 on this device (offline)"}
         </Text>
         <View testID="settings-brain-mode-picker" class="flex-row gap-1.5">
           <Button
             testID="settings-brain-mode-local"
-            accessibilityLabel="Use local AI brain on this iPhone"
+            accessibilityLabel="Use local AI brain on this device"
             onPress={() => props.store.setBrainMode("local")}
             class={
               props.store.brainMode() === "local"
@@ -349,29 +347,12 @@ export function SettingsSpaceView(props: {
             }
           >
             <Text class="text-foreground text-sm font-semibold">Local AI</Text>
-            <Text class="text-muted-foreground text-xs">Qwen3 on iPhone — offline</Text>
-          </Button>
-          <Button
-            testID="settings-brain-mode-server"
-            accessibilityLabel="Use Nyx server brain"
-            onPress={() => props.store.setBrainMode("server")}
-            class={
-              props.store.brainMode() === "server"
-                ? "flex-1 min-h-12 rounded-xl border border-accent bg-accent/15 px-3 py-2 gap-0.5 active:opacity-80"
-                : "flex-1 min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80"
-            }
-          >
-            <Text class="text-foreground text-sm font-semibold">Nyx server</Text>
-            <Text class="text-muted-foreground text-xs">Stage 3 — Prime on GB10</Text>
+            <Text class="text-muted-foreground text-xs">Qwen3 on device — offline</Text>
           </Button>
         </View>
-        <Button testID="settings-qwen-download" accessibilityLabel="Download Qwen3-VL-4B" onPress={() => props.store.runQwenDownload()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
-          <Text class="text-foreground text-sm font-semibold">Download Qwen3-VL-4B</Text>
-          <Text class="text-muted-foreground text-xs">2.9 GB once — the brain then lives here, offline</Text>
-        </Button>
         <Button testID="settings-qwen-load" accessibilityLabel="Load Qwen3" onPress={() => props.store.runQwenLoad()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
           <Text class="text-foreground text-sm font-semibold">Load Qwen3</Text>
-          <Text class="text-muted-foreground text-xs">Into memory, Metal GPU layers maxed</Text>
+          <Text class="text-muted-foreground text-xs">Into memory, GPU layers maxed</Text>
         </Button>
         <Button testID="settings-qwen-test" accessibilityLabel="Test Qwen3" onPress={() => props.store.runQwenTest()} class="min-h-12 rounded-xl border border-border bg-muted px-3 py-2 gap-0.5 active:opacity-80">
           <Text class="text-foreground text-sm font-semibold">Test Qwen3</Text>

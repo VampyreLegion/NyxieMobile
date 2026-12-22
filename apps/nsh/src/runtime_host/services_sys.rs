@@ -23,6 +23,23 @@ pub(crate) struct SysServices {
 }
 
 impl SysServices {
+    /// Pre-provisioned Qwen3-VL GGUF locations, in probe order. The Android
+    /// entry is the no-root adb staging dir (`adb push` target):
+    /// `/sdcard/Android/data/com.superlooi.app/files/models/`.
+    fn qwen_model_candidates(data_dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+        const NAME: &str = "Qwen3VL-4B-Instruct-Q4_K_M.gguf";
+        let mut v = vec![
+            data_dir
+                .join("com.superlooi.app/node-compat/files/home/voice-models")
+                .join(NAME),
+        ];
+        if cfg!(target_os = "android") {
+            v.push(std::path::PathBuf::from(format!(
+                "/storage/emulated/0/Android/data/com.superlooi.app/files/models/{NAME}"
+            )));
+        }
+        v
+    }
     pub(crate) fn new(data_dir: &Path, platform_os: &str) -> Result<Self, String> {
         let vault = Arc::new(CredentialVault::from_data_dir(data_dir, platform_os)?);
         let ble = Arc::new(Mutex::new(LooiBle::new()));
@@ -147,9 +164,13 @@ impl SysServices {
             "localLm" => match method.as_str() {
                 "status" => {
                     let mut st = crate::qwen_lm::status().await?;
-                    let staged = self
-                        .data_dir
-                        .join("com.superlooi.app/node-compat/files/home/voice-models/Qwen3VL-4B-Instruct-Q4_K_M.gguf");
+                    // Provisioning-first: the brain is pre-pushed (adb), never
+                    // downloaded on device. Search the internal node-compat tree
+                    // AND the no-root adb staging dir.
+                    let staged = Self::qwen_model_candidates(&self.data_dir)
+                        .into_iter()
+                        .find(|p| p.is_file())
+                        .unwrap_or_else(|| Self::qwen_model_candidates(&self.data_dir)[0].clone());
                     if let Some(obj) = st.as_object_mut() {
                         obj.insert(
                             "stagedModel".to_string(),
@@ -175,6 +196,19 @@ impl SysServices {
                             .join(rest)
                             .to_string_lossy()
                             .into_owned()
+                    } else {
+                        path
+                    };
+                    // If the requested path doesn't exist (empty cascadedModelsDir on
+                    // mobile yields "/Qwen3VL…gguf"), fall back to any pre-provisioned
+                    // copy. Local-AI-only: the engine must come up without any network.
+                    let path = if std::path::Path::new(&path).is_file() {
+                        path
+                    } else if let Some(found) = Self::qwen_model_candidates(&self.data_dir)
+                        .into_iter()
+                        .find(|p| p.is_file())
+                    {
+                        found.to_string_lossy().into_owned()
                     } else {
                         path
                     };

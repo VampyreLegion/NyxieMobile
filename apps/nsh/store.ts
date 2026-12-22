@@ -195,7 +195,8 @@ const DEFAULT_CASCADED_CONFIG_SNAPSHOT: CascadedVoiceConfigurationSnapshot = {
   cloudAsrBaseUrl: "",
   hasCloudAsrApiKey: false,
   cloudAsrModel: "",
-  llmOverride: null,
+  // Local-AI-only (Legion 2026-12-22): the device brain is the ONLY brain.
+  llmOverride: { providerId: "local-qwen", modelId: "Qwen3VL-4B-Instruct-Q4_K_M" },
   ttsSource: "system", // Legion 2026-12-21: Apple on-device voice = fastest + offline; custom server stays configured for switch-back
   ttsVoiceId: "",
   ttsCustomBaseUrl: "",
@@ -2707,21 +2708,6 @@ export function createAppStore() {
         })
         .catch((error) => { if (alive) qwenStatusResult.set(`Qwen status failed: ${String(error)}`); });
     },
-    runQwenDownload: () => {
-      if (!alive) return;
-      if (!runtime) return;
-      qwenStatusResult.set("Downloading Qwen3-VL-4B (2.9 GB) — keep the app open…");
-      void (async () => {
-        let dir = qwenModelDir();
-        if (!dir) {
-          dir = String((await (runtime.agent as unknown as { qwenBaseDir: () => Promise<{ dir: string }> }).qwenBaseDir()).dir);
-          qwenModelDir.set(dir);
-        }
-        return (runtime.agent as unknown as { qwenDownload: (d: string) => Promise<unknown> }).qwenDownload(dir);
-      })()
-        .then(() => { if (alive) qwenStatusResult.set("Qwen3 download requested. Progress follows…"); })
-        .catch((error) => { if (alive) qwenStatusResult.set(`Qwen download failed: ${String(error)}`); });
-    },
     runQwenLoad: () => {
       if (!alive) return;
       if (!runtime) return;
@@ -3349,13 +3335,14 @@ export function createAppStore() {
           });
       }
     },
+    // Local-AI-only: the server brain is amputated — the phone answers from
+    // its own Qwen3-VL weights, pre-provisioned by adb push, never the cloud.
     brainMode(): "local" | "server" {
-      const lp = (cascadedConfig().llmOverride as { providerId?: string } | null | undefined)?.providerId;
-      return lp === "local-qwen" || lp == null ? "local" : "server";
+      return "local";
     },
-    setBrainMode(mode: "local" | "server"): void {
+    setBrainMode(_mode: "local" | "server"): void {
       this.updateCascadedConfig({
-        llmOverride: mode === "local" ? { providerId: "local-qwen", modelId: "Qwen3VL-4B-Instruct-Q4_K_M" } : null,
+        llmOverride: { providerId: "local-qwen", modelId: "Qwen3VL-4B-Instruct-Q4_K_M" },
       });
     },
     cascadedConfig: () => cascadedConfig(),
