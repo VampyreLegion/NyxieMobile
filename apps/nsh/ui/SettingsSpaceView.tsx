@@ -406,7 +406,7 @@ export function SettingsSpaceView(props: {
             <Text class="text-foreground text-sm font-bold">Nyxie</Text>
             <Text testID="nyxie-about-version" class="text-muted-foreground text-xs tabular-nums">
               {/* keep in sync with nsh.json version+build */}
-              v1.3.4 · build 2026122114 · Nyx Studios local build — automatic updates are disabled
+              v1.3.5 · build 2026122115 · Nyx Studios local build — automatic updates are disabled
             </Text>
           </View>
         </Scroll>

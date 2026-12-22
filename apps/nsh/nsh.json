@@ -2,8 +2,8 @@
   "name": "Nyxie",
   "id": "com.superlooi.app",
   "icon": "../../assets/brand/super-looi-app-icon.png",
-  "version": "1.3.4",
-  "build": 2026122114,
+  "version": "1.3.5",
+  "build": 2026122115,
   "rust": ".",
   "capabilities": {
     "statusBar": true,
