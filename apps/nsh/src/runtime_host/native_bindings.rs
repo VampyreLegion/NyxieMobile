@@ -76,7 +76,8 @@ pub(crate) fn install(
                             _ => Value::Null,
                         };
                         match service.as_str() {
-                            "vault" | "ble" | "schedule" | "calendar" | "update" | "lan_room" | "afm" | "localLm" => {
+                            "vault" | "ble" | "schedule" | "calendar" | "update" | "lan_room"
+                            | "afm" | "localLm" | "thermal" => {
                                 sys_sync.call_sync(&service, &method, &args)
                             }
                             "audio" | "xiaomi_camera" | "device_camera" | "device_motion"
@@ -119,9 +120,8 @@ pub(crate) fn install(
                                     _ => Value::Null,
                                 };
                                 match service.as_str() {
-                                    "schedule" | "calendar" | "update" | "lan_room" | "afm" | "localLm" => {
-                                        sys.call_async(service, method, args).await
-                                    }
+                                    "schedule" | "calendar" | "update" | "lan_room" | "afm"
+                                    | "localLm" => sys.call_async(service, method, args).await,
                                     "audio" | "xiaomi_camera" | "device_camera"
                                     | "device_motion" | "embodied_webrtc" => {
                                         MediaServices::call_async(

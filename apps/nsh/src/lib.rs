@@ -27,6 +27,7 @@ mod oauth_safari;
 mod qwen_lm;
 mod runtime_host;
 mod schedule_native;
+mod thermal;
 mod vision_sense;
 mod web_image;
 mod webrtc;

@@ -65,6 +65,22 @@ impl SysServices {
                 "isAvailable" => Ok(json!(crate::qwen_lm::is_available_sync())),
                 _ => Err(format!("ERR_UNKNOWN_METHOD: localLm.{method}")),
             },
+            "thermal" => match method {
+                "available" => Ok(json!(crate::thermal::available())),
+                "headroom" => {
+                    let forecast = args
+                        .get("forecastSeconds")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(0.0) as f32;
+                    match crate::thermal::headroom(forecast) {
+                        Ok(h) => Ok(json!({ "available": true, "headroom": h })),
+                        Err(err) => {
+                            Ok(json!({ "available": false, "headroom": null, "error": err }))
+                        }
+                    }
+                }
+                _ => Err(format!("ERR_UNKNOWN_METHOD: thermal.{method}")),
+            },
             "launch" => self.call_launch_sync(method, args),
             "update" => self.call_update_sync(method, args),
             "lan_room" => self.call_lan_room_sync(method, args),
@@ -131,11 +147,14 @@ impl SysServices {
                         .data_dir
                         .join("com.superlooi.app/node-compat/files/home/voice-models/Qwen3VL-4B-Instruct-Q4_K_M.gguf");
                     if let Some(obj) = st.as_object_mut() {
-                        obj.insert("stagedModel".to_string(), serde_json::json!({
-                            "present": staged.is_file(),
-                            "bytes": staged.metadata().map(|m| m.len()).unwrap_or(0),
-                            "path": staged.to_string_lossy(),
-                        }));
+                        obj.insert(
+                            "stagedModel".to_string(),
+                            serde_json::json!({
+                                "present": staged.is_file(),
+                                "bytes": staged.metadata().map(|m| m.len()).unwrap_or(0),
+                                "path": staged.to_string_lossy(),
+                            }),
+                        );
                     }
                     Ok(st)
                 }
@@ -156,22 +175,41 @@ impl SysServices {
                         path
                     };
                     let n_ctx = args.get("nCtx").and_then(|v| v.as_i64()).map(|v| v as i32);
-                    let gpu_layers = args.get("gpuLayers").and_then(|v| v.as_i64()).map(|v| v as i32);
+                    let gpu_layers = args
+                        .get("gpuLayers")
+                        .and_then(|v| v.as_i64())
+                        .map(|v| v as i32);
                     Ok(crate::qwen_lm::load(path, n_ctx, gpu_layers).await?)
                 }
                 "chat" => {
-                    let raw = args.get("messages").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                    let raw = args
+                        .get("messages")
+                        .and_then(|v| v.as_array())
+                        .cloned()
+                        .unwrap_or_default();
                     let messages: Vec<(String, String)> = raw
                         .iter()
                         .map(|m| {
                             (
-                                m.get("role").and_then(|v| v.as_str()).unwrap_or("user").to_owned(),
-                                m.get("content").and_then(|v| v.as_str()).unwrap_or("").to_owned(),
+                                m.get("role")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("user")
+                                    .to_owned(),
+                                m.get("content")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("")
+                                    .to_owned(),
                             )
                         })
                         .collect();
-                    let max_tokens = args.get("maxTokens").and_then(|v| v.as_i64()).map(|v| v as i32);
-                    let temperature = args.get("temperature").and_then(|v| v.as_f64()).map(|v| v as f32);
+                    let max_tokens = args
+                        .get("maxTokens")
+                        .and_then(|v| v.as_i64())
+                        .map(|v| v as i32);
+                    let temperature = args
+                        .get("temperature")
+                        .and_then(|v| v.as_f64())
+                        .map(|v| v as f32);
                     Ok(crate::qwen_lm::chat(messages, max_tokens, temperature).await?)
                 }
                 "unload" => {

@@ -325,6 +325,28 @@ export class AgentRuntime {
     return Promise.resolve(dir);
   }
 
+  /**
+   * Android thermal headroom (1.0 = cool, 0.0 = throttle imminent; null when
+   * unavailable → caller treats as NaN → conservative warm). Poll on a >=10 s
+   * slow timer from one thread — never in the 30 ms motor tick.
+   * Contract: packages/looi-driver/src/motion-supervisor.ts (policyFromHeadroom).
+   */
+  thermalHeadroom(forecastSeconds = 0): { available: boolean; headroom: number | null; error?: string } {
+    const native = (globalThis as { __looi_native_sync?: (s: string, m: string, a?: string) => string }).__looi_native_sync;
+    if (!native) return { available: false, headroom: null, error: "native bridge unavailable" };
+    try {
+      const parsed = JSON.parse(native("thermal", "headroom", JSON.stringify({ forecastSeconds }))) as
+        { available?: boolean; headroom?: number | null; error?: string };
+      return {
+        available: parsed.available === true,
+        headroom: typeof parsed.headroom === "number" ? parsed.headroom : null,
+        error: parsed.error,
+      };
+    } catch (error) {
+      return { available: false, headroom: null, error: String(error) };
+    }
+  }
+
   qwenDownload(_modelDir: string): Promise<{ ok: boolean; error?: string }> {
     const native = (globalThis as { __looi_native_sync?: (s: string, m: string, a?: string) => string }).__looi_native_sync;
     if (!native) return Promise.resolve({ ok: false, error: "native bridge unavailable" });
