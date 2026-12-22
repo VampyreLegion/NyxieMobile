@@ -452,6 +452,12 @@ fn main() {
 
         // Qwen3 GGUF engine on Android: llama.cpp STATIC libs from the NDK
         // (arm64-v8a + Vulkan) cmake build. Override root with LLAMA_STATIC_DIR.
+        println!("cargo:rerun-if-env-changed=NSH_ANDROID_NO_LLAMA");
+        println!("cargo:rerun-if-env-changed=NSH_ANDROID_NO_SHADERC");
+        println!("cargo:rerun-if-env-changed=NSH_ANDROID_NO_OMP");
+        println!("cargo:rerun-if-env-changed=NSH_ANDROID_NO_CXXRT");
+        let no_llama = env::var("NSH_ANDROID_NO_LLAMA").is_ok();
+        if !no_llama {
         println!("cargo:rerun-if-changed=native/ios/LlamaBridge.c");
         let llama_root = env::var("LLAMA_STATIC_DIR")
             .unwrap_or_else(|_| format!("{}/llama.cpp", env::var("HOME").unwrap_or_default()));
@@ -471,8 +477,14 @@ fn main() {
         ] {
             println!("cargo:rustc-link-search=native={dir}");
         }
+        if env::var("NSH_ANDROID_NO_SHADERC").is_err() {
+            // ggml-vulkan runtime GLSL->SPIRV compiler (vk-shaderc superbuild)
+            println!(
+                "cargo:rustc-link-search=native={abuild}/vk-shaderc/lib/Release"
+            );
+        }
         // order: consumers before providers
-        for lib in [
+        let mut libs: Vec<&str> = vec![
             "llama",
             "mtmd",
             "ggml",
@@ -481,8 +493,61 @@ fn main() {
             "ggml-base",
             "vendor-hash",
             "vendor-wuffs",
-        ] {
+        ];
+        if env::var("NSH_ANDROID_NO_SHADERC").is_err() {
+            // Runtime GLSL->SPIRV compiler required by ggml-vulkan at load.
+            libs.push("shaderc_combined");
+        }
+        for lib in libs {
             println!("cargo:rustc-link-lib=static={lib}");
+        }
+        }
+        // The llama.cpp archives are C++; Rust's C linker pass does not add a
+        // C++ runtime on its own (iOS got `c++` above, Android had none) —
+        // without these, libnsh.so dlopens with `cannot locate symbol
+        // _ZTISt9exception` on device. NDK pairs libc++_static with c++abi.
+        // The archives live in the NDK sysroot lib dir, which the C driver
+        // does not search by default — publish it explicitly.
+        if let Ok(ndk) = env::var("ANDROID_NDK_HOME") {
+            let sysroot_lib = format!(
+                "{ndk}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android"
+            );
+            let omp_dir = format!("{ndk}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/lib/linux/aarch64");
+            // Stage ONLY the archives we need in a private dir. Adding the
+            // sysroot lib dir directly makes the linker pull bionic's static
+            // libc.a: its getauxval gets embedded, and compiler-builtins'
+            // init_have_lse_atomics constructor then NULL-derefs the (absent)
+            // static __get_thread() TLS — SIGSEGV at dlopen on device.
+            let out_dir = env::var("OUT_DIR").unwrap_or_default();
+            let staged = format!("{out_dir}/ndk-static");
+            let _ = std::fs::remove_dir_all(&staged);
+            let _ = std::fs::create_dir_all(&staged);
+            for (dir, name) in [
+                (&sysroot_lib, "libc++_static.a"),
+                (&sysroot_lib, "libc++abi.a"),
+                (&omp_dir, "libomp.a"),
+            ] {
+                if std::path::Path::new(&format!("{dir}/{name}")).exists() {
+                    let _ = std::fs::copy(
+                        format!("{dir}/{name}"),
+                        format!("{staged}/{name}"),
+                    );
+                }
+            }
+            println!("cargo:rustc-link-search=native={staged}");
+            if std::path::Path::new(&format!("{sysroot_lib}/libc++_static.a")).exists() {
+                if env::var("NSH_ANDROID_NO_CXXRT").is_err() {
+                    println!("cargo:rustc-link-lib=static=c++_static");
+                    println!("cargo:rustc-link-lib=static=c++abi");
+                }
+            }
+            // ggml-cpu on Android is OpenMP-knitted: provide clang's static libomp,
+            // else dlopen fails on `__kmpc_global_thread_num`.
+            if std::path::Path::new(&format!("{omp_dir}/libomp.a")).exists() {
+                if env::var("NSH_ANDROID_NO_OMP").is_err() {
+                    println!("cargo:rustc-link-lib=static=omp");
+                }
+            }
         }
         println!("cargo:rustc-link-lib=dylib=vulkan");
         println!("cargo:rustc-link-lib=dylib=log");
