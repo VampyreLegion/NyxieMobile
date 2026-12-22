@@ -306,6 +306,96 @@ export class AgentRuntime {
     return this.memoryDream.setEnabled(enabled);
   }
 
+  // ── Qwen3 local brain (Nyx Studios) ── engine: native localLm service (llama.cpp/Metal via LlamaBridge.c);
+  // downloads ride the proven cascaded audio downloader lane (HF URL+bytes+sha256 manifest).
+  qwenStatus(): Promise<{ available: boolean; loaded: boolean }> {
+    const audio = (this.options as { audio?: { cascadedModelStatus?: () => unknown } }).audio;
+    void audio;
+    return (globalThis as { __looi_native_async?: (s: string, m: string, a?: string) => Promise<string> })
+      .__looi_native_async!("localLm", "status", "{}")
+      .then((raw) => {
+        const s = JSON.parse(raw) as Record<string, unknown>;
+        return { available: s?.available === true, loaded: s?.loaded === true };
+      })
+      .catch(() => ({ available: false, loaded: false }));
+  }
+
+  qwenBaseDir(): Promise<string> {
+    const dir = (this.options as { cascadedModelsDir?: string }).cascadedModelsDir ?? "";
+    return Promise.resolve(dir);
+  }
+
+  qwenDownload(_modelDir: string): Promise<{ ok: boolean; error?: string }> {
+    const native = (globalThis as { __looi_native_sync?: (s: string, m: string, a?: string) => string }).__looi_native_sync;
+    if (!native) return Promise.resolve({ ok: false, error: "native bridge unavailable" });
+    const baseDir = (this.options as { cascadedModelsDir?: string }).cascadedModelsDir ?? "";
+    if (!baseDir) return Promise.resolve({ ok: false, error: "models dir unavailable" });
+    const request = {
+      modelId: "qwen3vl",
+      baseDir,
+      files: [
+        { name: "Qwen3VL-4B-Instruct-Q4_K_M.gguf", size: 2497281664, sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a", urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf"] },
+        { name: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf", size: 453974304, sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d", urls: ["https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"] },
+      ],
+    };
+    try {
+      native("audio", "startModelDownload", JSON.stringify(request));
+    } catch (error) {
+      return Promise.resolve({ ok: false, error: String(error) });
+    }
+    const deadline = Date.now() + 10 * 60 * 60 * 1000;
+    return new Promise((resolve) => {
+      const tick = () => {
+        let snap: Record<string, unknown> = {};
+        try {
+          snap = JSON.parse(native("audio", "pollModelDownload", "qwen3vl")) as Record<string, unknown>;
+        } catch (error) {
+          resolve({ ok: false, error: String(error) });
+          return;
+        }
+        const state = String(snap?.state ?? "");
+        if (state === "ready") {
+          resolve({ ok: true });
+          return;
+        }
+        if (state === "error" || state === "cancelled" || state === "idle") {
+          resolve({ ok: false, error: String(snap?.error ?? snap?.message ?? `download ${state}`) });
+          return;
+        }
+        if (Date.now() > deadline) {
+          try { native("audio", "cancelModelDownload", "qwen3vl"); } catch { /* best effort */ }
+          resolve({ ok: false, error: "download timed out" });
+          return;
+        }
+        setTimeout(tick, 2000);
+      };
+      setTimeout(tick, 2000);
+    });
+  }
+
+  async qwenEnsureLoaded(_modelDir: string): Promise<{ loaded: boolean; error?: string }> {
+    const native = (globalThis as { __looi_native_async?: (s: string, m: string, a?: string) => Promise<string> }).__looi_native_async;
+    if (!native) return { loaded: false, error: "native bridge unavailable" };
+    try {
+      const st = JSON.parse(await native("localLm", "status", "{}")) as Record<string, unknown>;
+      if (st?.loaded === true) return { loaded: true };
+      const dir = (this.options as { cascadedModelsDir?: string }).cascadedModelsDir ?? "";
+      const path = `${dir}/Qwen3VL-4B-Instruct-Q4_K_M.gguf`;
+      const res = JSON.parse(await native("localLm", "load", JSON.stringify({ path }))) as Record<string, unknown>;
+      return { loaded: res?.loaded === true, error: res?.error ? String(res.error) : undefined };
+    } catch (error) {
+      return { loaded: false, error: String(error) };
+    }
+  }
+
+  async qwenTest(prompt?: string): Promise<{ text: string; ms: number; tokPerSec: number }> {
+    const native = (globalThis as { __looi_native_async?: (s: string, m: string, a?: string) => Promise<string> }).__looi_native_async;
+    if (!native) throw new Error("native bridge unavailable");
+    const p = prompt && prompt.trim().length > 0 ? prompt : "Reply with one short cheerful sentence confirming your local brain is online.";
+    const res = JSON.parse(await native("localLm", "chat", JSON.stringify({ messages: [{ role: "user", content: p }], maxTokens: 120, temperature: 0.7 }))) as Record<string, unknown>;
+    return { text: String(res?.text ?? ""), ms: Number(res?.ms ?? 0), tokPerSec: Number(res?.tokPerSec ?? 0) };
+  }
+
   setDefaultApprovalMode(mode: "ask" | "local_auto" | "yolo"): void {
     this.globalApprovalMode = mode;
   }
