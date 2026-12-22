@@ -20,8 +20,7 @@ pub fn headroom(forecast_seconds: f32) -> Result<f32, String> {
     #[cfg(target_os = "android")]
     {
         use crate::android_jni::java_vm;
-        use jni::objects::{JClass, JObject};
-        use jni::sys::jfloat;
+        use jni::objects::{JClass, JObject, JValue};
 
         let mut vm = java_vm()?;
         let mut env = vm.get_env().map_err(|e| format!("ERR_THERMAL_ENV: {e}"))?;
@@ -53,9 +52,7 @@ pub fn headroom(forecast_seconds: f32) -> Result<f32, String> {
                 &pm,
                 "getThermalHeadroom",
                 "(F)F",
-                &[jni::sys::jvalue {
-                    f: forecast_seconds as jfloat,
-                }],
+                &[JValue::Float(forecast_seconds)],
             )
             .map_err(|e| format!("ERR_THERMAL_HEADROOM: {e}"))?
             .f()
