@@ -301,14 +301,15 @@ export class WorkerRuntimeServer {
   }
 
   qwenBaseDirImpl(): { dir: string } {
-    return { dir: this.audio.modelFilesDir() };
+    return { dir: this.audio.filesDir() };
   }
 
   async qwenDownloadImpl(): Promise<{ ok: boolean; error?: string }> {
     try {
       const manifest = CASCADED_MODEL_MANIFESTS.qwen3vl;
-      const baseDir = this.audio.modelFilesDir();
-      const signal = AbortSignal.timeout(10 * 60 * 60 * 1000);
+      const baseDir = this.audio.filesDir();
+      const controller = new AbortController();
+      const signal = controller.signal;
       await runNativeModelDownload(this.audio, "qwen3vl", manifest, baseDir, signal, undefined, (t: string) => t);
       return { ok: true };
     } catch (error) {
@@ -322,7 +323,7 @@ export class WorkerRuntimeServer {
       if (st.loaded) {
         return { loaded: true };
       }
-      const dir = this.audio.modelFilesDir();
+      const dir = this.audio.filesDir();
       const path = `${dir}/Qwen3VL-4B-Instruct-Q4_K_M.gguf`;
       await this.qwenLmHost.load(path);
       return { loaded: true };
