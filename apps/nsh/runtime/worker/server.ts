@@ -303,13 +303,15 @@ export class WorkerRuntimeServer {
   }
 
   qwenBaseDirImpl(): { dir: string } {
-    return { dir: this.audio.filesDir() };
+    return { dir: "/home/voice-models" };
   }
 
   async qwenDownloadImpl(): Promise<{ ok: boolean; error?: string }> {
     try {
       const manifest = CASCADED_MODEL_MANIFESTS.qwen3vl;
-      const baseDir = this.audio.filesDir();
+      // audio.filesDir() is the physical node-compat/files root; the guest-visible
+      // /home/voice-models tree lives under files/home/voice-models (node-compat mapping).
+      const baseDir = `${this.audio.filesDir()}/home/voice-models`;
       const controller = new AbortController();
       const signal = controller.signal;
       await runNativeModelDownload(
@@ -333,7 +335,7 @@ export class WorkerRuntimeServer {
       if (st.loaded) {
         return { loaded: true };
       }
-      const dir = this.audio.filesDir();
+      const dir = `${this.audio.filesDir()}/home/voice-models`;
       const path = `${dir}/Qwen3VL-4B-Instruct-Q4_K_M.gguf`;
       await this.qwenLmHost.load(path);
       return { loaded: true };
