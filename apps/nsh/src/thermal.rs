@@ -66,6 +66,10 @@ pub fn headroom(forecast_seconds: f32) -> Result<f32, String> {
         if h.is_nan() {
             Err("ERR_THERMAL_NAN: HAL returned NaN".into())
         } else {
+            // Sign convention preserved end-to-end in the Android direction
+            // (1.0 = cool/full headroom), matching policyFromHeadroom() in
+            // packages/looi-driver/src/motion-supervisor.ts. Inf-safe: clamping
+            // lands Infinity on 1.0, so JSON never sees a non-finite number.
             Ok(h.clamp(0.0, 1.0))
         }
     }

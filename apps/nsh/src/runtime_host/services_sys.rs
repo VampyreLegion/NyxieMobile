@@ -66,12 +66,16 @@ impl SysServices {
                 _ => Err(format!("ERR_UNKNOWN_METHOD: localLm.{method}")),
             },
             "thermal" => match method {
-                "available" => Ok(json!(crate::thermal::available())),
+                "available" => Ok(json!(crate::thermal::headroom(0.0).is_ok())),
                 "headroom" => {
+                    // Android getThermalHeadroom(forecast) rejects negatives;
+                    // sanitise at the border (finite, 0..=5 s).
                     let forecast = args
                         .get("forecastSeconds")
                         .and_then(Value::as_f64)
-                        .unwrap_or(0.0) as f32;
+                        .filter(|v| v.is_finite())
+                        .unwrap_or(0.0)
+                        .clamp(0.0, 5.0) as f32;
                     match crate::thermal::headroom(forecast) {
                         Ok(h) => Ok(json!({ "available": true, "headroom": h })),
                         Err(err) => {
