@@ -75,16 +75,17 @@ const zf = (filename: string, bytes: number, sha256: string): ModelAssetSpec => 
   filename, bytes, sha256, url: `${ZF_MS}/${filename}`, fallbackUrl: `${ZF_HF}/${filename}`,
 });
 
-export const CASCADED_MODEL_MANIFESTS: Readonly<Record<CascadedModelId, ModelManifest>> = {
 const QWEN3VL_BASE = "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main";
+
+export const CASCADED_MODEL_MANIFESTS: Readonly<Record<CascadedModelId, ModelManifest>> = {
 
   qwen3vl: {
     id: "qwen3vl",
     label: "Qwen3-VL-4B Instruct (GGUF, on-device brain)",
     totalBytes: 2_951_255_968,
     files: [
-      { filename: "Qwen3VL-4B-Instruct-Q4_K_M.gguf", bytes: 2_497_281_664, sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a", url: "${QWEN3VL_BASE}/Qwen3VL-4B-Instruct-Q4_K_M.gguf" },
-      { filename: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf", bytes: 453_974_304, sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d", url: "${QWEN3VL_BASE}/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf" },
+      { filename: "Qwen3VL-4B-Instruct-Q4_K_M.gguf", bytes: 2_497_281_664, sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a", url: `${QWEN3VL_BASE}/Qwen3VL-4B-Instruct-Q4_K_M.gguf` },
+      { filename: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf", bytes: 453_974_304, sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d", url: `${QWEN3VL_BASE}/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf` },
     ],
   },
   sensevoice: {
