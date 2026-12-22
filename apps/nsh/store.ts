@@ -2712,7 +2712,7 @@ export function createAppStore() {
       void (async () => {
         let dir = qwenModelDir();
         if (!dir) {
-          dir = String(await (runtime.agent as unknown as { qwenBaseDir: () => Promise<string> }).qwenBaseDir());
+          dir = String((await (runtime.agent as unknown as { qwenBaseDir: () => Promise<{ dir: string }> }).qwenBaseDir()).dir);
           qwenModelDir.set(dir);
         }
         return (runtime.agent as unknown as { qwenDownload: (d: string) => Promise<unknown> }).qwenDownload(dir);
@@ -2727,7 +2727,7 @@ export function createAppStore() {
       void (async () => {
         let dir = qwenModelDir();
         if (!dir) {
-          dir = String(await (runtime.agent as unknown as { qwenBaseDir: () => Promise<string> }).qwenBaseDir());
+          dir = String((await (runtime.agent as unknown as { qwenBaseDir: () => Promise<{ dir: string }> }).qwenBaseDir()).dir);
           qwenModelDir.set(dir);
         }
         return (runtime.agent as unknown as { qwenEnsureLoaded: (d: string) => Promise<unknown> }).qwenEnsureLoaded(dir);
