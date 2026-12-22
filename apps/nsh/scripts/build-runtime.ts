@@ -262,8 +262,8 @@ export type CascadedAsrMode = "local" | "cloud";
 export type CascadedTtsSource = "auto" | "mimo" | "minimax" | "openai" | "custom" | "system";
 export type CascadedPausePreset = "fast" | "balanced" | "patient";
 export interface CascadedLlmOverride {providerId:string;modelId:string}
-export interface CascadedVoiceConfig {asrMode:CascadedAsrMode;cloudAsrBaseUrl:string;cloudAsrApiKey:string;cloudAsrModel:string;llmOverride:CascadedLlmOverride|null;ttsSource:CascadedTtsSource;ttsVoiceId:string;ttsCustomBaseUrl:string;ttsCustomApiKey:string;ttsCustomModel:string;pausePreset:CascadedPausePreset;streamingSubtitleEnabled:boolean}
-export interface CascadedVoiceConfigurationSnapshot {asrMode:CascadedAsrMode;cloudAsrBaseUrl:string;hasCloudAsrApiKey:boolean;cloudAsrKeyHint?:string;cloudAsrModel:string;llmOverride:CascadedLlmOverride|null;ttsSource:CascadedTtsSource;ttsVoiceId:string;ttsCustomBaseUrl:string;hasTtsCustomApiKey:boolean;ttsCustomKeyHint?:string;ttsCustomModel:string;pausePreset:CascadedPausePreset;streamingSubtitleEnabled:boolean}
+export interface CascadedVoiceConfig {asrMode:CascadedAsrMode;cloudAsrBaseUrl:string;cloudAsrApiKey:string;cloudAsrModel:string;llmOverride:CascadedLlmOverride|null;ttsSource:CascadedTtsSource;ttsVoiceId:string;ttsCustomBaseUrl:string;ttsCustomApiKey:string;ttsCustomModel:string;pausePreset:CascadedPausePreset;streamingSubtitleEnabled:boolean;interruptibleChatEnabled:boolean}
+export interface CascadedVoiceConfigurationSnapshot {asrMode:CascadedAsrMode;cloudAsrBaseUrl:string;hasCloudAsrApiKey:boolean;cloudAsrKeyHint?:string;cloudAsrModel:string;llmOverride:CascadedLlmOverride|null;ttsSource:CascadedTtsSource;ttsVoiceId:string;ttsCustomBaseUrl:string;hasTtsCustomApiKey:boolean;ttsCustomKeyHint?:string;ttsCustomModel:string;pausePreset:CascadedPausePreset;streamingSubtitleEnabled:boolean;interruptibleChatEnabled:boolean}
 export interface VoiceConfigurationSnapshot {hasKey:boolean;keyHint?:string;providerId:string;providerLabel:string;voiceId:string;configuredProviders:Record<string,boolean>;cascaded?:CascadedVoiceConfigurationSnapshot}
 export type CascadedModelId = "sensevoice" | "zipformer";
 export type ModelErrorStage = "model.disk_space" | "model.download" | "model.verify";
@@ -560,6 +560,12 @@ export interface NativeAgentRuntime {
  sendMessage(taskId:string,message:string,behavior:"steer"|"followUp",action:UiAction):Promise<"queued"|"handled">;
  cancelTask(taskId:string,reason?:string):Promise<{state:string;runtimeExited:boolean;confirmed:boolean}>;
  cancelForeground(taskId?:string,reason?:string):Promise<{state:string;runtimeExited:boolean;confirmed:boolean}>;
+ qwenStatus():Promise<{available:boolean;loaded:boolean}>;
+ qwenBaseDir():Promise<string>;
+ qwenDownload(modelDir:string):Promise<{ok:boolean;error?:string}>;
+ qwenEnsureLoaded(modelDir:string):Promise<{loaded:boolean;error?:string}>;
+ qwenTest(prompt?:string):Promise<{text:string;ms:number;tokPerSec:number}>;
+ thermalHeadroom(forecastSeconds?:number):{available:boolean;headroom:number|null;error?:string};
 }
 export interface NativeScheduleRuntime {
  readonly schedulesDir:string|undefined;
