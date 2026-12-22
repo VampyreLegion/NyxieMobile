@@ -310,7 +310,19 @@ export class WorkerRuntimeServer {
       const baseDir = this.audio.filesDir();
       const controller = new AbortController();
       const signal = controller.signal;
-      await runNativeModelDownload(this.audio, "qwen3vl", manifest, baseDir, signal, undefined, (t: string) => t);
+      await runNativeModelDownload(
+        this.audio,
+        "qwen3vl",
+        manifest,
+        baseDir,
+        signal,
+        (progress) => {
+          this.storeRuntime?.setQwenStatusResult?.(
+            `Downloading Qwen3-VL-4B: ${Math.round(((progress as { doneBytes?: number })?.doneBytes ?? 0) / 1_048_576)} / 2814 MB`,
+          );
+        },
+        (t: string) => t,
+      );
       return { ok: true };
     } catch (error) {
       return { ok: false, error: String(error) };
