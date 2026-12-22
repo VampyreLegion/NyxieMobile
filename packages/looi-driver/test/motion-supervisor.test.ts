@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  BodySupervisor,
+  MotionController,
   policyFromHeadroom,
   policyFromSeverity,
   type MotionIntent,
@@ -62,7 +62,7 @@ test("policyFromSeverity maps and fails closed on NaN", () => {
 
 test("startup is fail-closed: intents rejected until telemetry seeds", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   assert.equal(sup.applyIntent(intent()), false);
   assert.deepEqual(state.stops, ["blocked_on_intent"]);
   assert.equal(state.frames.length, 0);
@@ -75,7 +75,7 @@ test("startup is fail-closed: intents rejected until telemetry seeds", () => {
 
 test("non-finite intent fields are rejected with stopSync", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0);
   assert.equal(sup.applyIntent(intent({ linearNorm: NaN })), false);
   assert.equal(sup.applyIntent(intent({ leaseMs: Infinity })), false);
@@ -87,7 +87,7 @@ test("non-finite intent fields are rejected with stopSync", () => {
 
 test("tick ramps by maxAccelPerTick and dedups steady frames", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0); // nominal: accel 0.12/tick, scale 1.0
   assert.equal(sup.applyIntent(intent({ linearNorm: 1.0 })), true);
 
@@ -114,7 +114,7 @@ test("tick ramps by maxAccelPerTick and dedups steady frames", () => {
 
 test("lease expiry triggers stopSync once", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0);
   sup.applyIntent(intent({ leaseMs: 100 }));
   sup.tick();
@@ -129,7 +129,7 @@ test("lease expiry triggers stopSync once", () => {
 
 test("docked mid-lease stops and re-emits after undocking", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0);
   sup.applyIntent(intent({ linearNorm: 0.5, yawTrimDeg: 0, headTiltDeg: 55 }));
   sup.tick(); // ramping
@@ -151,7 +151,7 @@ test("docked mid-lease stops and re-emits after undocking", () => {
 
 test("hazard stop then fresh intent re-sends frames", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0);
   sup.applyIntent(intent({ linearNorm: 0.5 }));
   sup.tick();
@@ -169,7 +169,7 @@ test("hazard stop then fresh intent re-sends frames", () => {
 
 test("critical headroom halts motion and blocks intents", () => {
   const { deps, state } = makeDeps();
-  const sup = new BodySupervisor(deps);
+  const sup = new MotionController(deps);
   sup.setThermalHeadroom(1.0);
   sup.applyIntent(intent({ linearNorm: 1.0 }));
   sup.tick();

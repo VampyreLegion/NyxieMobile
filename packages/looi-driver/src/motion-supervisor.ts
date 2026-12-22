@@ -66,7 +66,7 @@ export function policyFromSeverity(severity: number): ThermalPolicy {
   return policyFromHeadroom(1 - Math.max(0, Math.min(1, severity / 3)));
 }
 
-export class BodySupervisor {
+export class MotionController {
   private currentLinear = 0;
   private targetLinear = 0;
   private targetYawTrim = 0;
