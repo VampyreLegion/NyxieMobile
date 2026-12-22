@@ -219,7 +219,10 @@ fn main() {
             ])
             .status()
             .expect("swiftc native/swift/LocalBrain.swift");
-        assert!(afm_status.success(), "swiftc failed to build libafm_bridge.a");
+        assert!(
+            afm_status.success(),
+            "swiftc failed to build libafm_bridge.a"
+        );
         println!("cargo:rustc-link-search=native={afm_out_dir}");
         println!("cargo:rustc-link-lib=static=afm_bridge");
         // Qwen3 GGUF engine (Stage 1): llama.cpp framework prebuilt on Euterpe;
@@ -247,7 +250,17 @@ fn main() {
             println!("cargo:rustc-link-search=native={dir}");
         }
         // order: consumers before providers
-        for lib in ["llama", "mtmd", "ggml", "ggml-blas", "ggml-metal", "ggml-cpu", "ggml-base", "vendor-hash", "vendor-wuffs"] {
+        for lib in [
+            "llama",
+            "mtmd",
+            "ggml",
+            "ggml-blas",
+            "ggml-metal",
+            "ggml-cpu",
+            "ggml-base",
+            "vendor-hash",
+            "vendor-wuffs",
+        ] {
             println!("cargo:rustc-link-lib=static={lib}");
         }
         println!("cargo:rustc-link-lib=c++");
@@ -266,7 +279,18 @@ fn main() {
         // compatibility dylibs living in $(SDK)/usr/lib/swift-5.x subdirectories.
         if !afm_sdk_path.is_empty() {
             println!("cargo:rustc-link-search=native={afm_sdk_path}/usr/lib/swift");
-            for compat in ["swift-5.1", "swift-5.2", "swift-5.3", "swift-5.4", "swift-5.5", "swift-5.6", "swift-5.7", "swift-5.8", "swift-5.9", "swift-6.0"] {
+            for compat in [
+                "swift-5.1",
+                "swift-5.2",
+                "swift-5.3",
+                "swift-5.4",
+                "swift-5.5",
+                "swift-5.6",
+                "swift-5.7",
+                "swift-5.8",
+                "swift-5.9",
+                "swift-6.0",
+            ] {
                 let dir = format!("{afm_sdk_path}/usr/lib/{compat}");
                 if std::path::Path::new(&dir).exists() {
                     println!("cargo:rustc-link-search=native={dir}");
@@ -425,5 +449,42 @@ fn main() {
         );
         println!("cargo:rustc-link-lib=dylib=sherpa-onnx-c-api");
         println!("cargo:rustc-link-lib=dylib=onnxruntime");
+
+        // Qwen3 GGUF engine on Android: llama.cpp STATIC libs from the NDK
+        // (arm64-v8a + Vulkan) cmake build. Override root with LLAMA_STATIC_DIR.
+        println!("cargo:rerun-if-changed=native/ios/LlamaBridge.c");
+        let llama_root = env::var("LLAMA_STATIC_DIR")
+            .unwrap_or_else(|_| format!("{}/llama.cpp", env::var("HOME").unwrap_or_default()));
+        let abuild = format!("{llama_root}/build-android-arm64");
+        cc::Build::new()
+            .file("native/ios/LlamaBridge.c")
+            .include(format!("{llama_root}/include"))
+            .include(format!("{llama_root}/ggml/include"))
+            .compile("looi_llama_bridge");
+        for dir in [
+            format!("{abuild}/src"),
+            format!("{abuild}/tools/mtmd"),
+            format!("{abuild}/ggml/src"),
+            format!("{abuild}/ggml/src/ggml-vulkan"),
+            format!("{abuild}/vendor/hash"),
+            format!("{abuild}/vendor/wuffs"),
+        ] {
+            println!("cargo:rustc-link-search=native={dir}");
+        }
+        // order: consumers before providers
+        for lib in [
+            "llama",
+            "mtmd",
+            "ggml",
+            "ggml-vulkan",
+            "ggml-cpu",
+            "ggml-base",
+            "vendor-hash",
+            "vendor-wuffs",
+        ] {
+            println!("cargo:rustc-link-lib=static={lib}");
+        }
+        println!("cargo:rustc-link-lib=dylib=vulkan");
+        println!("cargo:rustc-link-lib=dylib=log");
     }
 }

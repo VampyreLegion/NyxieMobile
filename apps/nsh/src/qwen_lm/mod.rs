@@ -2,14 +2,14 @@
 //! iOS-only engine; access serialized behind one lock. Decisions:
 //! ~/.nyx-studios/memory/project_nyxie_ondevice_brain.md
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "android"))]
 mod ios;
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 mod stub;
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "android"))]
 use ios as platform;
-#[cfg(not(target_os = "ios"))]
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 use stub as platform;
 
 pub fn is_available_sync() -> bool {
@@ -22,7 +22,11 @@ pub async fn status() -> Result<serde_json::Value, String> {
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?
 }
 
-pub async fn load(path: String, n_ctx: Option<i32>, gpu_layers: Option<i32>) -> Result<serde_json::Value, String> {
+pub async fn load(
+    path: String,
+    n_ctx: Option<i32>,
+    gpu_layers: Option<i32>,
+) -> Result<serde_json::Value, String> {
     tokio::task::spawn_blocking(move || platform::load(path, n_ctx, gpu_layers))
         .await
         .map_err(|err| format!("ERR_QWEN_TASK: {err}"))?
